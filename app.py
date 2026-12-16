@@ -173,12 +173,13 @@ def run_terminal():
             web_print(f"\033[31m> ERROR: {e}\033[0m")
 
 threading.Thread(target=run_terminal, daemon=True).start()
-# --- YOUR EXACT ORIGINAL CODE ENDS HERE ---
 
 def render_screen():
     raw = "".join(terminal_history)
     html_body = conv.convert(raw, full=False)
-    return f'<div id="term-box">{html_body}</div>'
+    return f'<div id="term-box"><div style="width: 100%;">{html_body}</div></div>'
+
+    
 
 def send_command(user_text):
     input_queue.put(user_text)
