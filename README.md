@@ -23,29 +23,38 @@ Code sharing will be added soon, Enjoy!
 11/27/26
 Startup- added print w/ txt and var, comments, runcode, help/command menu, created logo
 
+
 11/28/26
 Added math (+ and -), updated UX
+
 
 11/29/26
 Updated math, added clear, updated logo
 
+
 12/1/26
 added multiline print, added wait
+
 
 12/2/26
 Added repeat, patched all bugs, updated UX
 
+
 12/4/26
 Final logo UPD, condensed and organized code
+
 
 12/5/26
 Working on x and / math, might add draw tool
 
+
 12/14/26
 Moved from Colab to Github repository (YOU ARE HERE!)
 
+
 12/16/26
 Turned UCT into web service thru Render
+
 
 12/19/26
 Put the UPD log you are reading right now
