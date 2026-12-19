@@ -1,4 +1,6 @@
 # Untitled Coding Terminal
+<img width="343" height="142" alt="UCT LOGO" src="https://github.com/user-attachments/assets/fed6a7a8-875b-4958-942a-c5306d1c2e91" />
+
 
 
 Hello! Welcome to UCTerminal, an open source project made by me, Javascrolling. This project is mostly experimental and may have bugs. Please report any bugs or give new ideas. Accepted ideas will be added in 1 week.
@@ -15,3 +17,27 @@ NOTE:
 If the web terminal hasn't been used for 15 minutes, the server will go to sleep. If there is a loading screen, it may take 1-2 minutes to load. Please do not worry, it is not lag.
 
 Code sharing will be added soon, Enjoy!
+
+# UPDATE LOG
+
+11/27/26
+Startup- added print w/ txt and var, comments, runcode, help/command menu, created logo
+
+11/28/26
+Added math (+ and -), updated UX
+
+11/29/26
+Updated math, added clear, updated logo
+
+12/1/26
+added multiline print, added wait
+
+12/2/26
+Added repeat, patched all bugs, updated UX
+
+12/4/26
+Final logo UPD, condensed and organized code
+
+12/5/26
+Working on x and / math, might add draw tool
+
