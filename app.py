@@ -6,7 +6,7 @@ import queue
 import gradio as gr
 from ansi2html import Ansi2HTMLConverter
 
-# Connects your exact input() and print() calls to the web terminal!
+# Connects input() and print() to web terminal
 input_queue = queue.Queue()
 terminal_history = []
 conv = Ansi2HTMLConverter(inline=True)
@@ -25,7 +25,7 @@ def web_input(prompt=""):
 def clear_output():
     terminal_history.clear()
 
-# --- YOUR EXACT ORIGINAL CODE STARTS HERE ---
+
 def intro():
     web_print("\n\n\033[94m Welcome to UCTerminal, an open source project made by Ali Alaswad. Type ?HELP? to view a list of commands. Type rnvcode to run code.\033[0m")
     web_print("_________________________________________________________________________________________________________________________________________________")
@@ -57,12 +57,13 @@ def rp():
                 web_print(line)
     elif rp_cmd == "clearcode":
         code_lines.clear()
-        web_print("\033[33m> Saved code cleared!\033[0m")
+        web_print("\033[33m> SAVED PRINT LINES CLEARED \033[0m")
 
     elif rp_cmd == "#":
         web_input("> COMMENT: ")
     elif rp_cmd == "/clear":
         clear_output()
+        code_lines.clear()
         time.sleep(0.1)
         intro()
     elif rp_cmd == "math":
@@ -185,6 +186,8 @@ def send_command(user_text):
     input_queue.put(user_text)
     time.sleep(0.15)
     return render_screen(), ""
+
+# Filler
 
 fullscreen_css = """
 html, body, gradio-app, .gradio-container {
