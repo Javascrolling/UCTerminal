@@ -41,3 +41,11 @@ Final logo UPD, condensed and organized code
 12/5/26
 Working on x and / math, might add draw tool
 
+12/14/26
+Moved from Colab to Github repository (YOU ARE HERE!)
+
+12/16/26
+Turned UCT into web service thru Render
+
+12/19/26
+Put the UPD log you are reading right now
