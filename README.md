@@ -16,7 +16,7 @@ Here is the link for the web service made with Gradio...
 NOTE:
 If the web terminal hasn't been used for 15 minutes, the server will go to sleep. If there is a loading screen, it may take 1-2 minutes to load. Please do not worry, it is not lag.
 
-Code sharing will be added soon, Enjoy!
+Code sharing IS NOW AVAILABLE!!!!! LETS GOOOO!!!!
 
 # UPDATE LOG
 
