@@ -35,6 +35,27 @@ def intro():
 code_lines = []
 variables = {}
 
+def run_saved_code():
+    web_print("\n\n\033[94m--OUTPUT--\033[0m")
+    for line in code_lines:
+        if isinstance(line, tuple):
+            command, *args = line
+            if command == "math":
+                operation, first, second = args
+                if operation == "add":
+                    web_print(">", int(first) + int(second))
+                elif operation == "sub":
+                    web_print(">", int(first) - int(second))
+            elif command == "random":
+                low, high = args
+                web_print(">", random.randint(int(low), int(high)))
+            elif command == "wait":
+                time.sleep(float(args[0]))
+        elif line in variables:
+            web_print(variables[line])
+        else:
+            web_print(line)
+
 #Just that one thing
 def rp():
     rp_cmd = web_input("> ")
@@ -49,12 +70,7 @@ def rp():
         variables[var_name] = var_val
 
     elif rp_cmd == "rnvcode":
-        web_print("\n\n\033[94m--OUTPUT--\033[0m")
-        for line in code_lines:
-            if line in variables:
-                web_print(variables[line])
-            else:
-                web_print(line)
+        run_saved_code()
     elif rp_cmd == "clearcode":
         code_lines.clear()
         web_print("\033[33m> SAVED PRINT LINES CLEARED \033[0m")
@@ -69,20 +85,20 @@ def rp():
     elif rp_cmd == "math":
         m = web_input("> OPERATION: ")
         if m == "add":
-            a1 = int(web_input("> NUM 1: "))
-            a2 = int(web_input("> NUM 2: "))
-            web_print(">", (a1 + a2))
+            a1 = web_input("> NUM 1: ")
+            a2 = web_input("> NUM 2: ")
+            code_lines.append(("math", m, a1, a2))
         elif m == "sub":
-            s1 = int(web_input("> NUM 1: "))
-            s2 = int(web_input("> NUM 2: "))
-            web_print(">", (s1 - s2))
+            s1 = web_input("> NUM 1: ")
+            s2 = web_input("> NUM 2: ")
+            code_lines.append(("math", m, s1, s2))
     elif rp_cmd == "random":
-        low = int(web_input("> MIN: "))
-        high = int(web_input("> MAX: "))
-        web_print(">", random.randint(low, high))
+        low = web_input("> MIN: ")
+        high = web_input("> MAX: ")
+        code_lines.append(("random", low, high))
     elif rp_cmd == "wait":
-        secs = float(web_input("> SECS: "))
-        time.sleep(secs)
+        secs = web_input("> SECS: ")
+        code_lines.append(("wait", secs))
 
     return rp_cmd
 
@@ -100,12 +116,7 @@ def rs():
         variables[var_name] = var_val
 
     elif l == "rnvcode":
-        web_print("\n\n\033[94m--OUTPUT--\033[0m")
-        for line in code_lines:
-            if line in variables:
-                web_print(variables[line])
-            else:
-                web_print(line)
+        run_saved_code()
     elif l == "clearcode":
         code_lines.clear()
         web_print("\033[33m> Saved code cleared!\033[0m")
@@ -133,20 +144,20 @@ def rs():
     elif l == "math":
         m = web_input("> OPERATION: ")
         if m == "add":
-            a1 = int(web_input("> NUM 1: "))
-            a2 = int(web_input("> NUM 2: "))
-            web_print(">", (a1 + a2))
+            a1 = web_input("> NUM 1: ")
+            a2 = web_input("> NUM 2: ")
+            code_lines.append(("math", m, a1, a2))
         elif m == "sub":
-            s1 = int(web_input("> NUM 1: "))
-            s2 = int(web_input("> NUM 2: "))
-            web_print(">", (s1 - s2))
+            s1 = web_input("> NUM 1: ")
+            s2 = web_input("> NUM 2: ")
+            code_lines.append(("math", m, s1, s2))
     elif l == "random":
-        low = int(web_input("> MIN: "))
-        high = int(web_input("> MAX: "))
-        web_print(">", random.randint(low, high))
+        low = web_input("> MIN: ")
+        high = web_input("> MAX: ")
+        code_lines.append(("random", low, high))
     elif l == "wait":
-        secs = float(web_input("> SECS: "))
-        time.sleep(secs)
+        secs = web_input("> SECS: ")
+        code_lines.append(("wait", secs))
     elif l == "repeat":
         web_print("> INPUTED CODE WILL REPEAT")
         last_line = code_lines[-1] if code_lines else None
