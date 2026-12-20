@@ -14,7 +14,7 @@ Here is the link for the web service made with Gradio...
 ...You can use it in the web or download the app (with the "download app" button in the corner). 
 
 NOTE:
-If the web terminal hasn't been used for 15 minutes, the server will go to sleep. If there is a loading screen, it may take 1-2 minutes to load. Please do not worry, it is not lag.
+If the web terminal hasn't been used for about 15 minutes, the server will go to sleep. If there is a loading screen, it may take 1-2 minutes to load. Please do not worry, it is not lag.
 
 Code sharing IS NOW AVAILABLE!!!!! LETS GOOOO!!!!
 
