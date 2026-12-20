@@ -150,9 +150,9 @@ fullscreen_css = '''
 html, body, gradio-app, .gradio-container { margin:0!important; padding:0!important; width:100vw!important; max-width:100vw!important; height:100dvh!important; max-height:100dvh!important; overflow:hidden!important; background:#0d0d0d!important; }
 .main, .wrap, .contain { padding:0!important; margin:0!important; gap:0!important; height:100dvh!important; max-width:100vw!important; display:flex!important; flex-direction:column!important; background:#0d0d0d!important; }
 #term-wrapper { flex:1 1 auto!important; min-height:0!important; overflow:hidden!important; padding:0!important; margin:0!important; background:#0d0d0d!important; }
-#term-box { background:#0d0d0d; color:#f0f0f0; font-family:monospace; font-size:14px; padding:16px 16px 4px 16px; height:100%; overflow-y:auto; white-space:pre-wrap; word-break:break-all; box-sizing:border-box; display:flex; flex-direction:column-reverse; }
-#cmd-input { flex:0 0 42px!important; height:42px!important; padding:0!important; margin:0!important; border:none!important; outline:none!important; box-shadow:none!important; border-radius:0!important; background:#0d0d0d!important; }
-#cmd-input textarea, #cmd-input input { background:#0d0d0d!important; color:#f0f0f0!important; caret-color:#f0f0f0!important; font-family:monospace!important; font-size:14px!important; border:none!important; outline:none!important; box-shadow:none!important; padding:4px 16px 16px 16px!important; height:42px!important; box-sizing:border-box!important; }
+#term-box { background:#0d0d0d; color:#f0f0f0; font-family:monospace; font-size:14px; padding:16px; height:100%; overflow-y:auto; white-space:pre-wrap; word-break:break-all; box-sizing:border-box; display:flex; flex-direction:column-reverse; }
+#cmd-input { flex:0 0 46px!important; height:46px!important; padding:0!important; margin:0!important; border:none!important; border-top:2px solid #444!important; border-radius:0!important; background:#1c1c1c!important; }
+#cmd-input textarea, #cmd-input input { background:#1c1c1c!important; color:#ffffff!important; caret-color:#ffffff!important; font-family:monospace!important; font-size:14px!important; border:none!important; outline:none!important; box-shadow:none!important; padding:12px 16px!important; height:46px!important; box-sizing:border-box!important; }
 footer { visibility:hidden!important; display:none!important; }
 '''
 
