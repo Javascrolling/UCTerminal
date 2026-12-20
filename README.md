@@ -18,6 +18,7 @@ If the web terminal hasn't been used for about 15 minutes, the server will go to
 
 Code sharing IS NOW AVAILABLE!!!!! LETS GOOOO!!!!
 
+May switch to Github Pages instead of Render... Should I do it??
 # UPDATE LOG
 
 11/27/26
