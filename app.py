@@ -109,7 +109,7 @@ class TerminalSession:
                 self.web_print("\033[33m> Nothing to share! Write some code first.\033[0m")
             else:
                 encoded = base64.urlsafe_b64encode(json.dumps({"c": self.code_lines, "v": self.variables}).encode()).decode()
-                self.web_print(f"\033[94m> SHARE CODE (Copy and send this to a friend):\033[0m\nUCT-{encoded}")
+                self.web_print(f"\033[94m> SHARE CODE:\033[0m\nUCT-{encoded}")
         elif l == "load":
             raw_code = self.web_input("> PASTE SHARE CODE: ").strip().removeprefix("UCT-")
             try:
