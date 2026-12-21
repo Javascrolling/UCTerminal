@@ -47,7 +47,8 @@ input.addEventListener("keydown", e => {
     done(val);
   }
 });
-document.addEventListener("click", () => input.focus());
+document.addEventListener("click", () => { if (!window.getSelection().toString()) input.focus(); });
+
 
 function intro() {
   print("\n\n Welcome to UCTerminal, an open source project made by Javascrolling. Type ?HELP? to view a list of commands. Type rnvcode to run code.", "blue");
