@@ -1,146 +1,215 @@
-# Only for Github Page
+# Only for Github Page credit to ____ for translating the Python to HTML and CSS 
 
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>UCTerminal</title>
-<style>
-  * { box-sizing: border-box; margin: 0; padding: 0; }
-  html, body { width: 100vw; height: 100dvh; overflow: hidden; background: #0d0d0d; font-family: monospace; font-size: 14px; color: #f0f0f0; }
-  #app { display: flex; flex-direction: column; width: 100vw; height: 100dvh; }
-  #term-box { flex: 1 1 auto; min-height: 0; padding: 16px; overflow-y: auto; white-space: pre-wrap; word-break: break-all; display: flex; flex-direction: column-reverse; }
-  #cmd-input { flex: 0 0 46px; height: 46px; width: 100%; background: #1c1c1c; color: #ffffff; caret-color: #ffffff; font-family: monospace; font-size: 14px; border: none; border-top: 2px solid #444; outline: none; padding: 12px 16px; }
-  .blue { color: #5c9eff; }
-  .green { color: #4ade80; }
-  .yellow { color: #facc15; }
-  .red { color: #f87171; }
-</style>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>UCTerminal</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+      background: #0d0d0d;
+      font-family: monospace;
+      font-size: 14px;
+      color: #f0f0f0;
+    }
+    #app {
+      display: flex;
+      flex-direction: column;
+      width: 100vw;
+      height: 100dvh;
+    }
+    #term-box {
+      flex: 1 1 auto;
+      min-height: 0;
+      padding: 16px;
+      overflow-y: auto;
+      white-space: pre-wrap;
+      overflow-wrap: break-word;
+      display: flex;
+      flex-direction: column-reverse;
+    }
+    #cmd-input {
+      flex: 0 0 46px;
+      height: 46px;
+      width: 100%;
+      background: #1c1c1c;
+      color: #ffffff;
+      caret-color: #ffffff;
+      font-family: monospace;
+      font-size: 14px;
+      border: none;
+      border-top: 2px solid #444;
+      outline: none;
+      padding: 12px 16px;
+    }
+    .blue { color: #5c9eff; }
+    .green { color: #4ade80; }
+    .yellow { color: #facc15; }
+    .red { color: #f87171; }
+  </style>
 </head>
 <body>
-<div id="app">
-  <div id="term-box"><div id="screen" style="width:100%;"></div></div>
-  <input id="cmd-input" type="text" autocomplete="off" autofocus />
-</div>
-<script>
-const screen = document.getElementById("screen");
-const input = document.getElementById("cmd-input");
-let codeLines = [], variables = {}, resolver = null;
+  <div id="app">
+    <div id="term-box"><div id="screen" style="width:100%;"></div></div>
+    <input id="cmd-input" type="text" autocomplete="off" autofocus />
+  </div>
+  <script>
+    const screen = document.getElementById("screen");
+    const input = document.getElementById("cmd-input");
+    let codeLines = [], variables = {}, resolver = null;
 
-const esc = s => String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
-function print(txt = "", cls = "") {
-  const safe = esc(txt);
-  screen.innerHTML += cls ? `<span class="${cls}">${safe}</span>\n` : `${safe}\n`;
-}
-function ask(prompt = "") {
-  if (prompt) screen.innerHTML += esc(prompt);
-  return new Promise(res => { resolver = res; });
-}
-input.addEventListener("keydown", e => {
-  if (e.key === "Enter" && resolver) {
-    const val = input.value;
-    input.value = "";
-    screen.innerHTML += esc(val) + "\n";
-    const done = resolver;
-    resolver = null;
-    done(val);
-  }
-});
-document.addEventListener("click", () => { if (!window.getSelection().toString()) input.focus(); });
+    const esc = s => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 
-
-function intro() {
-  print("\n\n Welcome to UCTerminal, an open source project made by Javascrolling. Type ?HELP? to view a list of commands. Type rnvcode to run code.", "blue");
-  print("____________________________________________________________________________________________________________________________________________\n \n ");
-}
-
-async function runCmd(cmd, isRepeat = false) {
-  if (cmd === "print") {
-    codeLines.push(await ask("> print: "));
-  } else if (cmd === "=") {
-    const k = await ask("> Variable name: ");
-    variables[k] = await ask("> Variable value: ");
-  } else if (cmd === "rnvcode") {
-    print("\n\n--OUTPUT--", "blue");
-    for (const line of codeLines) print(line in variables ? variables[line] : line);
-  } else if (cmd === "clearcode") {
-    codeLines = [];
-    print("> Saved code cleared!", "yellow");
-  } else if (cmd === "?HELP?" && !isRepeat) {
-    print("> COMMAND LIST:\n ", "green");
-    [
-      "rnvcode : Runs code",
-      "clearcode : Clears saved print lines. ",
-      "?HELP? : Opens this command list. ",
-      "print : Displays text and values.",
-      "= : Creates a variable with a name and a value.",
-      "# : Creates a comment, which does not affect code- only viewed by user.",
-      "/clear : Clears whole terminal.",
-      "math : Adds or subtracts given values (enter add or sub for operation).",
-      "random : Generates a random number within a given range.",
-      "wait : Pauses for a given number of seconds- up to 1 hundredth of a second.",
-      "query : Gets and saves input from user. ",
-      "save : Generates a shareable code for your saved program. ",
-      "load : Loads a shared program code. "
-    ].forEach(c => print("> " + c, "green"));
-  } else if (cmd === "#") {
-    await ask("> COMMENT: ");
-  } else if (cmd === "/clear") {
-    screen.innerHTML = "";
-    await new Promise(r => setTimeout(r, 100));
-    intro();
-  } else if (cmd === "math") {
-    const op = await ask("> OPERATION: ");
-    if (op === "add") print("> " + (parseInt(await ask("> NUM 1: ")) + parseInt(await ask("> NUM 2: "))));
-    else if (op === "sub") print("> " + (parseInt(await ask("> NUM 1: ")) - parseInt(await ask("> NUM 2: "))));
-  } else if (cmd === "random") {
-    const min = parseInt(await ask("> MIN: ")), max = parseInt(await ask("> MAX: "));
-    print("> " + (Math.floor(Math.random() * (max - min + 1)) + min));
-  } else if (cmd === "wait") {
-    const secs = parseFloat(await ask("> SECS: "));
-    await new Promise(r => setTimeout(r, secs * 1000));
-  } else if (cmd === "repeat" && !isRepeat) {
-    print("> INPUTED CODE WILL REPEAT");
-    const last = codeLines[codeLines.length - 1];
-    await runCmd(await ask("> "), true);
-    const times = Math.min(parseInt(await ask("> TIMES: ")) || 0, 10000);
-    if (codeLines.length && codeLines[codeLines.length - 1] !== last) {
-      const txt = codeLines[codeLines.length - 1];
-      for (let i = 0; i < times - 1; i++) codeLines.push(txt);
+    function print(txt = "", cls = "") {
+      const safe = esc(txt);
+      screen.innerHTML += cls ? `<span class="${cls}">${safe}</span>\n` : `${safe}\n`;
     }
-  } else if (cmd === "query" && !isRepeat) {
-    const k = await ask("> QUERY NAME: ");
-    const q = await ask("> QUERY: ");
-    variables[k] = await ask(`> ${q} `);
-  } else if (cmd === "save" && !isRepeat) {
-    if (!codeLines.length && !Object.keys(variables).length) {
-      print("> Nothing to share! Write some code first.", "yellow");
-    } else {
-      const encoded = btoa(unescape(encodeURIComponent(JSON.stringify({ c: codeLines, v: variables }))));
-      print("> SHARE CODE:", "blue");
-      print("UCT-" + encoded);
-    }
-  } else if (cmd === "load" && !isRepeat) {
-    let raw = (await ask("> PASTE SHARE CODE: ")).trim();
-    try {
-      if (raw.startsWith("UCT-")) raw = raw.slice(4);
-      const data = JSON.parse(decodeURIComponent(escape(atob(raw))));
-      codeLines = data.c || [];
-      variables = data.v || {};
-      print("> Program loaded! Type rnvcode to run it.", "green");
-    } catch {
-      print("> INVALID SHARE CODE ", "red");
-    }
-  } else if (!isRepeat) {
-    print("> INVALID SYNTAX ", "red");
-  }
-}
 
-(async () => {
-  intro();
-  while (true) await runCmd(await ask("> "));
-})();
-</script>
+    function ask(prompt = "") {
+      if (prompt) screen.innerHTML += esc(prompt);
+      return new Promise(res => { resolver = res; });
+    }
+
+    input.addEventListener("keydown", e => {
+      if (e.key === "Enter" && resolver) {
+        const val = input.value;
+        input.value = "";
+        screen.innerHTML += esc(val) + "\n";
+        const done = resolver;
+        resolver = null;
+        done(val);
+      }
+    });
+
+    document.addEventListener("click", () => {
+      if (!window.getSelection().toString()) input.focus();
+    });
+
+    function intro() {
+      print("\n\n Welcome to UCTerminal, an open source project made by Javascrolling. Type ?HELP? to view a list of commands. Type rnvcode to run code.", "blue");
+      print("____________________________________________________________________________________________________________________________________________\n \n ");
+    }
+
+    async function runCmd(cmd, isRepeat = false) {
+      if (cmd === "print") {
+        codeLines.push(await ask("> print: "));
+      } else if (cmd === "=") {
+        const k = await ask("> Variable name: ");
+        variables[k] = await ask("> Variable value: ");
+      } else if (cmd === "rnvcode") {
+        print("\n\n--OUTPUT--", "blue");
+        for (const line of codeLines) {
+          if (typeof line === "object") {
+            if (line.type === "query") {
+              variables[line.k] = await ask(`> ${line.q} `);
+            } else if (line.type === "if") {
+              if (String(variables[line.varName]).toLowerCase() === String(line.matchVal).toLowerCase()) {
+                print(line.msg in variables ? variables[line.msg] : line.msg);
+              }
+            } else if (line.type === "wait") {
+              await new Promise(r => setTimeout(r, line.secs * 1000));
+            }
+          } else {
+            print(line in variables ? variables[line] : line);
+          }
+        }
+      } else if (cmd === "clearcode") {
+        codeLines = [];
+        print("> Saved code cleared!", "yellow");
+      } else if (cmd === "?HELP?" && !isRepeat) {
+        print("> COMMAND LIST:\n ", "green");
+        [
+          "rnvcode : Runs code",
+          "clearcode : Clears saved program lines.",
+          "?HELP? : Opens this command list.",
+          "print : Displays text and values.",
+          "= : Creates a variable with a name and a value.",
+          "if : Checks if a variable equals a value, then prints a message.",
+          "repeat : Repeats the next command a set number of times.",
+          "# : Creates a comment, which does not affect code- only viewed by user.",
+          "/clear : Clears whole terminal.",
+          "math : Calculates two numbers (enter add, sub, mul, or div).",
+          "random : Generates a random number within a given range.",
+          "wait : Pauses for a given number of seconds.",
+          "query : Gets and saves input from user during a program.",
+          "save : Generates a shareable code for your saved program.",
+          "load : Loads a shared program code."
+        ].forEach(c => print("> " + c, "green"));
+      } else if (cmd === "#") {
+        await ask("> COMMENT: ");
+      } else if (cmd === "/clear") {
+        screen.innerHTML = "";
+        await new Promise(r => setTimeout(r, 100));
+        intro();
+      } else if (cmd === "math") {
+        const op = await ask("> OPERATION (add, sub, mul, div): ");
+        const n1 = parseFloat(await ask("> NUM 1: "));
+        const n2 = parseFloat(await ask("> NUM 2: "));
+        if (op === "add") print("> " + (n1 + n2));
+        else if (op === "sub") print("> " + (n1 - n2));
+        else if (op === "mul") print("> " + (n1 * n2));
+        else if (op === "div") print("> " + (n2 !== 0 ? n1 / n2 : "Cannot divide by zero"));
+        else print("> Unknown operation", "red");
+      } else if (cmd === "random") {
+        const min = parseInt(await ask("> MIN: ")), max = parseInt(await ask("> MAX: "));
+        print("> " + (Math.floor(Math.random() * (max - min + 1)) + min));
+      } else if (cmd === "wait") {
+        const secs = parseFloat(await ask("> SECS: ")) || 0;
+        codeLines.push({ type: "wait", secs });
+        print(`> Added ${secs}s pause to program.`, "yellow");
+      } else if (cmd === "repeat" && !isRepeat) {
+        print("> INPUTED CODE WILL REPEAT");
+        const last = codeLines[codeLines.length - 1];
+        await runCmd(await ask("> "), true);
+        const times = Math.min(parseInt(await ask("> TIMES: ")) || 0, 10000);
+        if (codeLines.length && codeLines[codeLines.length - 1] !== last) {
+          const item = codeLines[codeLines.length - 1];
+          for (let i = 0; i < times - 1; i++) codeLines.push(item);
+        }
+      } else if (cmd === "query" && !isRepeat) {
+        const k = await ask("> QUERY NAME: ");
+        const q = await ask("> QUERY: ");
+        codeLines.push({ type: "query", k, q });
+        print(`> Added question "${q}" to program.`, "yellow");
+      } else if (cmd === "if" && !isRepeat) {
+        const varName = await ask("> VARIABLE NAME: ");
+        const matchVal = await ask("> EQUALS VALUE: ");
+        const msg = await ask("> THEN PRINT: ");
+        codeLines.push({ type: "if", varName, matchVal, msg });
+        print("> Added IF rule to program.", "yellow");
+      } else if (cmd === "save" && !isRepeat) {
+        if (!codeLines.length && !Object.keys(variables).length) {
+          print("> Nothing to share! Write some code first.", "yellow");
+        } else {
+          const encoded = btoa(unescape(encodeURIComponent(JSON.stringify({ c: codeLines, v: variables }))));
+          print("> SHARE CODE:", "blue");
+          print("UCT-" + encoded);
+        }
+      } else if (cmd === "load" && !isRepeat) {
+        let raw = (await ask("> PASTE SHARE CODE: ")).trim();
+        try {
+          if (raw.startsWith("UCT-")) raw = raw.slice(4);
+          const data = JSON.parse(decodeURIComponent(escape(atob(raw))));
+          codeLines = data.c || [];
+          variables = data.v || {};
+          print("> Program loaded! Type rnvcode to run it.", "green");
+        } catch {
+          print("> INVALID SHARE CODE ", "red");
+        }
+      } else if (!isRepeat) {
+        print("> INVALID SYNTAX ", "red");
+      }
+    }
+
+    (async () => {
+      intro();
+      while (true) await runCmd(await ask("> "));
+    })();
+  </script>
 </body>
 </html>
