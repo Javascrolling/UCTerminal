@@ -109,18 +109,29 @@
     async function runCmd(cmd, isRepeat = false) {
       if (cmd === "print") {
         codeLines.push(await ask("> print: "));
+      } else if (cmd === "color") {
+        const c = (await ask("> COLOR (red, green, blue, yellow, white): ")).trim().toLowerCase();
+        if (["red", "green", "blue", "yellow", "white"].includes(c)) {
+          codeLines.push({ type: "color", color: c === "white" ? "" : c });
+          print(`> Text color set to ${c}.`, c === "white" ? "" : c);
+        } else {
+          print("> Invalid color! Choose red, green, blue, yellow, or white.", "red");
+        }
       } else if (cmd === "=") {
         const k = await ask("> Variable name: ");
         variables[k] = await ask("> Variable value: ");
       } else if (cmd === "rnvcode") {
         print("\n\n--OUTPUT--", "blue");
+        let currentColor = "";
         for (const line of codeLines) {
           if (typeof line === "object") {
-            if (line.type === "query") {
+            if (line.type === "color") {
+              currentColor = line.color || "";
+            } else if (line.type === "query") {
               variables[line.k] = await ask(`> ${line.q} `);
             } else if (line.type === "if") {
               if (String(variables[line.varName]).toLowerCase() === String(line.matchVal).toLowerCase()) {
-                print(line.msg in variables ? variables[line.msg] : line.msg);
+                print(line.msg in variables ? variables[line.msg] : line.msg, currentColor);
               }
             } else if (line.type === "wait") {
               await new Promise(r => setTimeout(r, line.secs * 1000));
@@ -129,8 +140,25 @@
               await new Promise(r => setTimeout(r, line.secs * 1000));
             }
           } else {
-            print(line in variables ? variables[line] : line);
+            print(line in variables ? variables[line] : line, currentColor);
           }
+        }
+      } else if (cmd === "viewcode" && !isRepeat) {
+        if (!codeLines.length) {
+          print("> No saved code yet!", "yellow");
+        } else {
+          print("> SAVED CODE:", "blue");
+          codeLines.forEach((line, i) => {
+            if (typeof line === "object") {
+              if (line.type === "color") print(`${i + 1}: color ${line.color || "white"}`);
+              else if (line.type === "query") print(`${i + 1}: query ${line.k} -> "${line.q}"`);
+              else if (line.type === "if") print(`${i + 1}: if ${line.varName} == ${line.matchVal} -> print "${line.msg}"`);
+              else if (line.type === "wait") print(`${i + 1}: wait ${line.secs}s`);
+              else if (line.type === "sine") print(`${i + 1}: sine ${line.freq}Hz (${line.secs}s)`);
+            } else {
+              print(`${i + 1}: print ${line}`);
+            }
+          });
         }
       } else if (cmd === "clearcode") {
         codeLines = [];
@@ -139,9 +167,11 @@
         print("> COMMAND LIST:\n ", "green");
         [
           "rnvcode : Runs code",
+          "viewcode : Shows all saved program lines with line numbers.",
           "clearcode : Clears saved program lines.",
           "?HELP? : Opens this command list.",
           "print : Displays text and values.",
+          "color : Changes text color (red, green, blue, yellow, white).",
           "= : Creates a variable with a name and a value.",
           "if : Checks if a variable equals a value, then prints a message.",
           "repeat : Repeats the next command a set number of times.",
@@ -206,31 +236,28 @@
       } else if (cmd === "save" && !isRepeat) {
         if (!codeLines.length && !Object.keys(variables).length) {
           print("> Nothing to share! Write some code first.", "yellow");
-        } else {
-          const encoded = btoa(unescape(encodeURIComponent(JSON.stringify({ c: codeLines, v: variables }))));
-          print("> SHARE CODE:", "blue");
-          print("UCT-" + encoded);
-        }
-      } else if (cmd === "load" && !isRepeat) {
-        let raw = (await ask("> PASTE SHARE CODE: ")).trim();
-        try {
-          if (raw.startsWith("UCT-")) raw = raw.slice(4);
-          const data = JSON.parse(decodeURIComponent(escape(atob(raw))));
-          codeLines = data.c || [];
-          variables = data.v || {};
-          print("> Program loaded! Type rnvcode to run it.", "green");
-        } catch {
-          print("> INVALID SHARE CODE ", "red");
-        }
-      } else if (!isRepeat) {
-        print("> INVALID SYNTAX ", "red");
-      }
-    }
+} else {
+const encoded = btoa(unescape(encodeURIComponent(JSON.stringify({ c: codeLines, v: variables }))));
+print("> SHARE CODE:", "blue");
+print("UCT-" + encoded);
+}
+} else if (cmd === "load" && !isRepeat) {
+let raw = (await ask("> PASTE SHARE CODE: ")).trim();
+try {
+if (raw.startsWith("UCT-")) raw = raw.slice(4);
+const data = JSON.parse(decodeURIComponent(escape(atob(raw))));
+codeLines = data.c || [];
+variables = data.v || {};
+print("> Program loaded! Type rnvcode to run it.", "green");
+} catch {
+print("> INVALID SHARE CODE ", "red");
+}
+} else if (!isRepeat) {
+print("> INVALID SYNTAX ", "red");
+}
+}
+(async () => {
+intro();
+while (true) await runCmd(await ask("> "));
+})();
 
-    (async () => {
-      intro();
-      while (true) await runCmd(await ask("> "));
-    })();
-  </script>
-</body>
-</html>
