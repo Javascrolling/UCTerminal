@@ -13,12 +13,21 @@ Here is the link for the web service made with Gradio...
 
 ...You can use it in the web or download the app (with the "download app" button in the corner). 
 
+Also, here is the Github Page which you can also see linked below....
+
+      https://javascrolling.github.io/UCTerminal/
+
+I KNOW RIGHT! SOOO COOOL!!
+
+P.S. I found out the Github Page is better than Render because there can be up to 14 MILLION people on at once until it starts lagging and there is no 1-2 minute wait... totally worth it! So try not to use the Render webpage, or it'll probably crash on you.
+
 NOTE:
-If the web terminal hasn't been used for about 15 minutes, the server will go to sleep. If there is a loading screen, it may take 1-2 minutes to load. Please do not worry, it is not lag.
+If the Render web terminal hasn't been used for about 15 minutes, the server will go to sleep. If there is a loading screen, it may take 1-2 minutes to load. Please do not worry, it is not lag.
+
 
 Code sharing IS NOW AVAILABLE!!!!! LETS GOOOO!!!!
 
-May switch to Github Pages instead of Render... Should I do it??
+
 # UPDATE LOG
 
 11/27/26
