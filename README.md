@@ -7,25 +7,46 @@ Hello! Welcome to UCTerminal, an open source project made by me, Javascrolling. 
 
 This originally started as a simple project in Colab when I just started learning Python- then, after peer review I decided to Publish!
 
-Here is the link for the web service made with Gradio...
+Here is the Github Page which you can also see linked below....
+         
+
+      https://javascrolling.github.io/UCTerminal/                 
+
+           
+...I KNOW RIGHT! SOOO COOOL!!
+
+And here is the (Not as good) link for the web service made with Gradio...
 
       https://ucterminal.onrender.com
 
 ...You can use it in the web or download the app (with the "download app" button in the corner). 
 
-Also, here is the Github Page which you can also see linked below....
-
-      https://javascrolling.github.io/UCTerminal/
-
-I KNOW RIGHT! SOOO COOOL!!
+If the Render web terminal hasn't been used for about 15 minutes, the server will go to sleep. If there is a loading screen, it may take 1-2 minutes to load. Please do not worry, it is not lag.
 
 P.S. I found out the Github Page is better than Render because there can be up to 14 MILLION people on at once until it starts lagging and there is no 1-2 minute wait... totally worth it! So try not to use the Render webpage, or it'll probably crash on you.
 
-NOTE:
-If the Render web terminal hasn't been used for about 15 minutes, the server will go to sleep. If there is a loading screen, it may take 1-2 minutes to load. Please do not worry, it is not lag.
-
-
 Code sharing IS NOW AVAILABLE!!!!! LETS GOOOO!!!!
+
+# PREVIEW AND FAQ
+Here is a pretty simple sample code sample code: 
+
+UCT-eyJjIjpbIldlbGNvbWUgdG8gdGhlIER1bmdlb24gb2YgQ2hvaWNlcyEiLHsidHlwZSI6IndhaXQiLCJzZWNzIjoxfSwiWW91IHN0YW5kIGluIGEgZGFyayByb29tIHdpdGggdHdvIGRvb3JzOiByZWQgYW5kIGJsdWUuIix7InR5cGUiOiJxdWVyeSIsImsiOiJkb29yIiwicSI6IldoaWNoIGRvb3IgZG8geW91IG9wZW4/IChyZWQgb3IgYmx1ZSkifSx7InR5cGUiOiJpZiIsInZhck5hbWUiOiJkb29yIiwibWF0Y2hWYWwiOiJyZWQiLCJtc2ciOiJZb3UgZm91bmQgYSBjaGVzdCBmdWxsIG9mIGdvbGQhIFlvdSB3aW4hIn0seyJ0eXBlIjoiaWYiLCJ2YXJOYW1lIjoiZG9vciIsIm1hdGNoVmFsIjoiYmx1ZSIsIm1zZyI6IkEgZ2lhbnQgZHJhZ29uIHdha2VzIHVwIGFuZCBjaGFzZXMgeW91IG91dCEgR2FtZSBvdmVyISJ9XSwidiI6e319
+
+...Type load then paste this in!
+
+FREQUENTLY ASKED QUESTIONS
+
+Q- Why should I even use this language over, say, Python?
+
+A- Python makes you memorize lots of syntax and is a little bit hard to learn (As a kid, I attest.). UCT is built to be more like a conversation, with just a few symbols.
+
+Q- Where can I learn how to use this language?
+
+A- Go to the Github Page and type in ?HELP?, and you will see a list of commands.
+
+Q- Why did you make this?
+
+A- Because I wanted to.
 
 
 # UPDATE LOG
