@@ -143,7 +143,6 @@
             } else if (line.type === "wait") {
               await new Promise(r => setTimeout(r, line.secs * 1000));
             } else if (line.type === "sine") {
-              else if (line.type === "goto") print(`${i + 1}: goto line ${line.lineNum}`);
               playSine(line.freq, line.secs);
               await new Promise(r => setTimeout(r, line.secs * 1000));
             } else if (line.type === "goto") {
@@ -167,6 +166,7 @@
               else if (line.type === "if") print(`${i + 1}: if ${line.varName} == ${line.matchVal} -> print "${line.msg}"`);
               else if (line.type === "wait") print(`${i + 1}: wait ${line.secs}s`);
               else if (line.type === "sine") print(`${i + 1}: sine ${line.freq}Hz (${line.secs}s)`);
+              else if (line.type === "goto") print(`${i + 1}: goto line ${line.lineNum}`);
             } else {
               print(`${i + 1}: print ${line}`);
             }
