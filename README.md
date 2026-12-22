@@ -3,7 +3,9 @@
 
 
 
-Hello! Welcome to UCTerminal, an open source project made by me, Javascrolling. This project is mostly experimental and may have bugs. Please report any bugs or give new ideas. Accepted ideas will be added in 1 week.
+Hello! Welcome to UCTerminal, an open source programming language made by me, Javascrolling. This project is experimental and may have bugs. Please report any bugs or give new ideas. Accepted ideas will be added in 1 week.
+
+This language is good for everybody; it is simple and uses minimal syntax (I.e. parentheses or brackets), which is perfect for beginners. It is also simple to learn- it is designed more like a conversation than a coding session. But for the more seasoned coders, there are advanced features and exciting new ways to do exciting new things!
 
 This originally started as a simple project in Colab when I just started learning Python- then, after peer review I decided to Publish!
 
