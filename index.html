@@ -235,7 +235,7 @@
         print("> Added IF rule to program.", "yellow");
       } else if (cmd === "save" && !isRepeat) {
         if (!codeLines.length && !Object.keys(variables).length) {
-          print("> Nothing to share! Write some code first.", "yellow");
+print("> Nothing to share! Write some code first.", "yellow");
 } else {
 const encoded = btoa(unescape(encodeURIComponent(JSON.stringify({ c: codeLines, v: variables }))));
 print("> SHARE CODE:", "blue");
@@ -260,4 +260,3 @@ print("> INVALID SYNTAX ", "red");
 intro();
 while (true) await runCmd(await ask("> "));
 })();
-
