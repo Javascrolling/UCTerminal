@@ -123,7 +123,9 @@
       } else if (cmd === "rnvcode") {
         print("\n\n--OUTPUT--", "blue");
         let currentColor = "";
-        for (const line of codeLines) {
+        let jumps = 0;
+        for (let i = 0; i < codeLines.length; i++) {
+          const line = codeLines[i];
           if (typeof line === "object") {
             if (line.type === "color") {
               currentColor = line.color || "";
@@ -131,18 +133,28 @@
               variables[line.k] = await ask(`> ${line.q} `);
             } else if (line.type === "if") {
               if (String(variables[line.varName]).toLowerCase() === String(line.matchVal).toLowerCase()) {
-                print(line.msg in variables ? variables[line.msg] : line.msg, currentColor);
+                if (line.gotoLine) {
+                  if (++jumps > 500) { print("> Loop limit reached!", "red"); break; }
+                  i = line.gotoLine - 2;
+                } else {
+                  print(line.msg in variables ? variables[line.msg] : line.msg, currentColor);
+                }
               }
             } else if (line.type === "wait") {
               await new Promise(r => setTimeout(r, line.secs * 1000));
             } else if (line.type === "sine") {
+              else if (line.type === "goto") print(`${i + 1}: goto line ${line.lineNum}`);
               playSine(line.freq, line.secs);
               await new Promise(r => setTimeout(r, line.secs * 1000));
+            } else if (line.type === "goto") {
+              if (++jumps > 500) { print("> Loop limit reached!", "red"); break; }
+              i = line.lineNum - 2;
             }
           } else {
             print(line in variables ? variables[line] : line, currentColor);
           }
         }
+
       } else if (cmd === "viewcode" && !isRepeat) {
         if (!codeLines.length) {
           print("> No saved code yet!", "yellow");
@@ -188,6 +200,7 @@
           "color : Changes text color (red, green, blue, yellow, white).",
           "= : Creates a variable with a name and a value.",
           "if : Checks if a variable equals a value, then prints a message.",
+          "goto : Jumps to a specific line number to create loops.",
           "repeat : Repeats the next command a set number of times.",
           "# : Creates a comment, which does not affect code- only viewed by user.",
           "/clear : Clears whole terminal.",
@@ -247,6 +260,10 @@
         const msg = await ask("> THEN PRINT: ");
         codeLines.push({ type: "if", varName, matchVal, msg });
         print("> Added IF rule to program.", "yellow");
+      } else if (cmd === "goto" && !isRepeat) {
+        const lineNum = parseInt(await ask("> JUMP TO LINE NUMBER: ")) || 1;
+        codeLines.push({ type: "goto", lineNum });
+        print(`> Added jump to line ${lineNum}.`, "yellow");
       } else if (cmd === "save" && !isRepeat) {
         if (!codeLines.length && !Object.keys(variables).length) {
 print("> Nothing to share! Write some code first.", "yellow");
