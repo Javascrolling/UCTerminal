@@ -160,6 +160,19 @@
             }
           });
         }
+      } else if (cmd === "delline" && !isRepeat) {
+  if (!codeLines.length) {
+    print("> No saved code to delete!", "yellow");
+  } else {
+    const num = parseInt(await ask("> LINE NUMBER TO DELETE: "));
+    if (num >= 1 && num <= codeLines.length) {
+      codeLines.splice(num - 1, 1);
+      print(`> Deleted line ${num}!`, "yellow");
+    } else {
+      print("> Invalid line number!", "red");
+    }
+  }
+
       } else if (cmd === "clearcode") {
         codeLines = [];
         print("> Saved code cleared!", "yellow");
@@ -168,6 +181,7 @@
         [
           "rnvcode : Runs code",
           "viewcode : Shows all saved program lines with line numbers.",
+          "delline : Deletes a specific line number from your saved code.",
           "clearcode : Clears saved program lines.",
           "?HELP? : Opens this command list.",
           "print : Displays text and values.",
