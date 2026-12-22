@@ -103,3 +103,8 @@ Added CODE SHARING!!! 🥳 Also added PRIVATE SESSIONS!!! DOUBLE 🥳🥳
 
 12/21/26
 Made GITHUB PAGE!!! What a happy week this has been...  😊 Also added if commands and actually fixed repeat... I'm literally crying tears of joy rn Oh and I also added sine wave sounds.... imagine if I add ANOTHER feature
+
+12/22/26 MASSIVE UPDATE!! Added if commands, goto loops, color text, viewcode, delline, multiplication & division in math, program-saved query & wait, & fixed word wrapping,!!!!!!!! 🔥🚀 (ALSO CODED A HUGE GAME WITH THE NEW FEATURES... SHARE CODE IN BIG.txt... this took me 3 hours...) 
+
+
+
