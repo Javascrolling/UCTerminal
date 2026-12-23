@@ -60,6 +60,7 @@
     const screen = document.getElementById("screen");
     const input = document.getElementById("cmd-input");
     let codeLines = [], variables = {}, resolver = null;
+    let bgRunId = 0;
 
     const esc = s => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 
@@ -84,6 +85,49 @@
       gain.connect(ctx.destination);
       osc.start();
       osc.stop(ctx.currentTime + duration);
+    }
+
+    function stopBgRun() {
+      bgRunId++;
+    }
+
+    async function startBgRun(rawCode) {
+      stopBgRun();
+      const myId = ++bgRunId;
+      let clean = rawCode.trim();
+      if (clean.startsWith("UCT-")) clean = clean.slice(4);
+      const data = JSON.parse(decodeURIComponent(escape(atob(clean))));
+      const bgLines = data.c || [];
+      let bgColor = "";
+      let jumps = 0;
+
+      for (let i = 0; i < bgLines.length; i++) {
+        if (bgRunId !== myId) return;
+        const line = bgLines[i];
+        if (typeof line === "object") {
+          if (line.type === "color") bgColor = line.color || "";
+          else if (line.type === "if") {
+            if (String(variables[line.varName]).toLowerCase() === String(line.matchVal).toLowerCase()) {
+              if (line.gotoLine) {
+                if (++jumps > 5000) return;
+                i = line.gotoLine - 2;
+              } else {
+                print(line.msg in variables ? variables[line.msg] : line.msg, bgColor);
+              }
+            }
+          } else if (line.type === "wait") {
+            await new Promise(r => setTimeout(r, line.secs * 1000));
+          } else if (line.type === "sine") {
+            playSine(line.freq, line.secs);
+            await new Promise(r => setTimeout(r, line.secs * 1000));
+          } else if (line.type === "goto") {
+            if (++jumps > 5000) return;
+            i = line.lineNum - 2;
+          }
+        } else {
+          print(line in variables ? variables[line] : line, bgColor);
+        }
+      }
     }
 
     input.addEventListener("keydown", e => {
@@ -148,12 +192,15 @@
             } else if (line.type === "goto") {
               if (++jumps > 500) { print("> Loop limit reached!", "red"); break; }
               i = line.lineNum - 2;
+            } else if (line.type === "bgrun") {
+              if (line.code === "stop") stopBgRun();
+              else startBgRun(line.code);
             }
           } else {
             print(line in variables ? variables[line] : line, currentColor);
           }
         }
-
+        stopBgRun();
       } else if (cmd === "viewcode" && !isRepeat) {
         if (!codeLines.length) {
           print("> No saved code yet!", "yellow");
@@ -167,24 +214,24 @@
               else if (line.type === "wait") print(`${i + 1}: wait ${line.secs}s`);
               else if (line.type === "sine") print(`${i + 1}: sine ${line.freq}Hz (${line.secs}s)`);
               else if (line.type === "goto") print(`${i + 1}: goto line ${line.lineNum}`);
+              else if (line.type === "bgrun") print(`${i + 1}: bgrun ${line.code === "stop" ? "stop" : "[UCT Script]"}`);
             } else {
               print(`${i + 1}: print ${line}`);
             }
           });
         }
       } else if (cmd === "delline" && !isRepeat) {
-  if (!codeLines.length) {
-    print("> No saved code to delete!", "yellow");
-  } else {
-    const num = parseInt(await ask("> LINE NUMBER TO DELETE: "));
-    if (num >= 1 && num <= codeLines.length) {
-      codeLines.splice(num - 1, 1);
-      print(`> Deleted line ${num}!`, "yellow");
-    } else {
-      print("> Invalid line number!", "red");
-    }
-  }
-
+        if (!codeLines.length) {
+          print("> No saved code to delete!", "yellow");
+        } else {
+          const num = parseInt(await ask("> LINE NUMBER TO DELETE: "));
+          if (num >= 1 && num <= codeLines.length) {
+            codeLines.splice(num - 1, 1);
+            print(`> Deleted line ${num}!`, "yellow");
+          } else {
+            print("> Invalid line number!", "red");
+          }
+        }
       } else if (cmd === "clearcode") {
         codeLines = [];
         print("> Saved code cleared!", "yellow");
@@ -201,71 +248,89 @@
           "= : Creates a variable with a name and a value.",
           "if : Checks if a variable equals a value, then prints a message.",
           "goto : Jumps to a specific line number to create loops.",
+          "bgrun : Runs a UCT share code in the background (or enter stop).",
           "repeat : Repeats the next command a set number of times.",
           "# : Creates a comment, which does not affect code- only viewed by user.",
           "/clear : Clears whole terminal.",
           "math : Calculates two numbers (enter add, sub, mul, or div).",
           "random : Generates a random number within a given range.",
-          "wait : Pauses for a given number of seconds.",
-          "sine : Plays a terminal sound tone at a given pitch and duration.",
-          "query : Gets and saves input from user during a program.",
-          "save : Generates a shareable code for your saved program.",
-          "load : Loads a shared program code."
-        ].forEach(c => print("> " + c, "green"));
-      } else if (cmd === "#") {
-        await ask("> COMMENT: ");
-      } else if (cmd === "/clear") {
-        screen.innerHTML = "";
-        await new Promise(r => setTimeout(r, 100));
-        intro();
-      } else if (cmd === "math") {
-        const op = await ask("> OPERATION (add, sub, mul, div): ");
-        const n1 = parseFloat(await ask("> NUM 1: "));
-        const n2 = parseFloat(await ask("> NUM 2: "));
-        if (op === "add") print("> " + (n1 + n2));
-        else if (op === "sub") print("> " + (n1 - n2));
-        else if (op === "mul") print("> " + (n1 * n2));
-        else if (op === "div") print("> " + (n2 !== 0 ? n1 / n2 : "Cannot divide by zero"));
-        else print("> Unknown operation", "red");
-      } else if (cmd === "random") {
-        const min = parseInt(await ask("> MIN: ")), max = parseInt(await ask("> MAX: "));
-        print("> " + (Math.floor(Math.random() * (max - min + 1)) + min));
-      } else if (cmd === "wait") {
-        const secs = parseFloat(await ask("> SECS: ")) || 0;
-        codeLines.push({ type: "wait", secs });
-        print(`> Added ${secs}s pause to program.`, "yellow");
-      } else if (cmd === "sine") {
-        const freq = parseFloat(await ask("> PITCH (e.g. 200 low, 440 mid, 800 high): ")) || 440;
-        const secs = parseFloat(await ask("> SECS (e.g. 0.2): ")) || 0.2;
-        codeLines.push({ type: "sine", freq, secs });
-        playSine(freq, secs);
-        print(`> Added ${freq}Hz tone to program.`, "yellow");
-      } else if (cmd === "repeat" && !isRepeat) {
-        print("> INPUTED CODE WILL REPEAT");
-        const last = codeLines[codeLines.length - 1];
-        await runCmd(await ask("> "), true);
-        const times = Math.min(parseInt(await ask("> TIMES: ")) || 0, 10000);
-        if (codeLines.length && codeLines[codeLines.length - 1] !== last) {
-          const item = codeLines[codeLines.length - 1];
-          for (let i = 0; i < times - 1; i++) codeLines.push(item);
-        }
-      } else if (cmd === "query" && !isRepeat) {
-        const k = await ask("> QUERY NAME: ");
-        const q = await ask("> QUERY: ");
-        codeLines.push({ type: "query", k, q });
-        print(`> Added question "${q}" to program.`, "yellow");
-      } else if (cmd === "if" && !isRepeat) {
-        const varName = await ask("> VARIABLE NAME: ");
-        const matchVal = await ask("> EQUALS VALUE: ");
-        const msg = await ask("> THEN PRINT: ");
-        codeLines.push({ type: "if", varName, matchVal, msg });
-        print("> Added IF rule to program.", "yellow");
-      } else if (cmd === "goto" && !isRepeat) {
-        const lineNum = parseInt(await ask("> JUMP TO LINE NUMBER: ")) || 1;
-        codeLines.push({ type: "goto", lineNum });
-        print(`> Added jump to line ${lineNum}.`, "yellow");
-      } else if (cmd === "save" && !isRepeat) {
-        if (!codeLines.length && !Object.keys(variables).length) {
+"wait : Pauses for a given number of seconds.",
+"sine : Plays a terminal sound tone at a given pitch and duration.",
+"query : Gets and saves input from user during a program.",
+"save : Generates a shareable code for your saved program.",
+"load : Loads a shared program code."
+].forEach(c => print("> " + c, "green"));
+} else if (cmd === "#") {
+await ask("> COMMENT: ");
+} else if (cmd === "/clear") {
+stopBgRun();
+screen.innerHTML = "";
+await new Promise(r => setTimeout(r, 100));
+intro();
+} else if (cmd === "math") {
+const op = await ask("> OPERATION (add, sub, mul, div): ");
+const n1 = parseFloat(await ask("> NUM 1: "));
+const n2 = parseFloat(await ask("> NUM 2: "));
+if (op === "add") print("> " + (n1 + n2));
+else if (op === "sub") print("> " + (n1 - n2));
+else if (op === "mul") print("> " + (n1 * n2));
+else if (op === "div") print("> " + (n2 !== 0 ? n1 / n2 : "Cannot divide by zero"));
+else print("> Unknown operation", "red");
+} else if (cmd === "random") {
+const min = parseInt(await ask("> MIN: ")), max = parseInt(await ask("> MAX: "));
+print("> " + (Math.floor(Math.random() * (max - min + 1)) + min));
+} else if (cmd === "wait") {
+const secs = parseFloat(await ask("> SECS: ")) || 0;
+codeLines.push({ type: "wait", secs });
+print(> Added ${secs}s pause to program., "yellow");
+} else if (cmd === "sine") {
+const freq = parseFloat(await ask("> PITCH (e.g. 200 low, 440 mid, 800 high): ")) || 440;
+const secs = parseFloat(await ask("> SECS (e.g. 0.2): ")) || 0.2;
+codeLines.push({ type: "sine", freq, secs });
+playSine(freq, secs);
+print(> Added ${freq}Hz tone to program., "yellow");
+} else if (cmd === "repeat" && !isRepeat) {
+print("> INPUTED CODE WILL REPEAT");
+const last = codeLines[codeLines.length - 1];
+await runCmd(await ask("> "), true);
+const times = Math.min(parseInt(await ask("> TIMES: ")) || 0, 10000);
+if (codeLines.length && codeLines[codeLines.length - 1] !== last) {
+const item = codeLines[codeLines.length - 1];
+for (let i = 0; i < times - 1; i++) codeLines.push(item);
+}
+} else if (cmd === "query" && !isRepeat) {
+const k = await ask("> QUERY NAME: ");
+const q = await ask("> QUERY: ");
+codeLines.push({ type: "query", k, q });
+print(> Added question "${q}" to program., "yellow");
+} else if (cmd === "if" && !isRepeat) {
+const varName = await ask("> VARIABLE NAME: ");
+const matchVal = await ask("> EQUALS VALUE: ");
+const msg = await ask("> THEN PRINT: ");
+codeLines.push({ type: "if", varName, matchVal, msg });
+print("> Added IF rule to program.", "yellow");
+} else if (cmd === "goto" && !isRepeat) {
+const lineNum = parseInt(await ask("> JUMP TO LINE NUMBER: ")) || 1;
+codeLines.push({ type: "goto", lineNum });
+print(> Added jump to line ${lineNum}., "yellow");
+} else if (cmd === "bgrun") {
+const bgCode = (await ask("> PASTE UCT SHARE CODE TO RUN IN BACKGROUND (or type stop): ")).trim();
+if (bgCode.toLowerCase() === "stop") {
+codeLines.push({ type: "bgrun", code: "stop" });
+stopBgRun();
+print("> Background task stopped.", "yellow");
+} else {
+try {
+let test = bgCode.startsWith("UCT-") ? bgCode.slice(4) : bgCode;
+JSON.parse(decodeURIComponent(escape(atob(test))));
+codeLines.push({ type: "bgrun", code: bgCode });
+print("> Added background script to program!", "yellow");
+} catch {
+print("> INVALID SHARE CODE for bgrun!", "red");
+}
+}
+} else if (cmd === "save" && !isRepeat) {
+if (!codeLines.length && !Object.keys(variables).length) {
 print("> Nothing to share! Write some code first.", "yellow");
 } else {
 const encoded = btoa(unescape(encodeURIComponent(JSON.stringify({ c: codeLines, v: variables }))));
