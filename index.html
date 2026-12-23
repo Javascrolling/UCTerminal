@@ -282,13 +282,13 @@ print("> " + (Math.floor(Math.random() * (max - min + 1)) + min));
 } else if (cmd === "wait") {
 const secs = parseFloat(await ask("> SECS: ")) || 0;
 codeLines.push({ type: "wait", secs });
-print(> Added ${secs}s pause to program., "yellow");
+print("> Added " + secs + "s pause to program.", "yellow");
 } else if (cmd === "sine") {
 const freq = parseFloat(await ask("> PITCH (e.g. 200 low, 440 mid, 800 high): ")) || 440;
 const secs = parseFloat(await ask("> SECS (e.g. 0.2): ")) || 0.2;
 codeLines.push({ type: "sine", freq, secs });
 playSine(freq, secs);
-print(> Added ${freq}Hz tone to program., "yellow");
+print("> Added " + freq + "Hz tone to program.", "yellow");
 } else if (cmd === "repeat" && !isRepeat) {
 print("> INPUTED CODE WILL REPEAT");
 const last = codeLines[codeLines.length - 1];
@@ -302,7 +302,7 @@ for (let i = 0; i < times - 1; i++) codeLines.push(item);
 const k = await ask("> QUERY NAME: ");
 const q = await ask("> QUERY: ");
 codeLines.push({ type: "query", k, q });
-print(> Added question "${q}" to program., "yellow");
+print('> Added question "' + q + '" to program.', "yellow");
 } else if (cmd === "if" && !isRepeat) {
 const varName = await ask("> VARIABLE NAME: ");
 const matchVal = await ask("> EQUALS VALUE: ");
@@ -312,7 +312,7 @@ print("> Added IF rule to program.", "yellow");
 } else if (cmd === "goto" && !isRepeat) {
 const lineNum = parseInt(await ask("> JUMP TO LINE NUMBER: ")) || 1;
 codeLines.push({ type: "goto", lineNum });
-print(> Added jump to line ${lineNum}., "yellow");
+print("> Added jump to line " + lineNum + ".", "yellow");
 } else if (cmd === "bgrun") {
 const bgCode = (await ask("> PASTE UCT SHARE CODE TO RUN IN BACKGROUND (or type stop): ")).trim();
 if (bgCode.toLowerCase() === "stop") {
@@ -357,6 +357,4 @@ intro();
 while (true) await runCmd(await ask("> "));
 })();
 
-  </script>
-</body>
-</html>
+
