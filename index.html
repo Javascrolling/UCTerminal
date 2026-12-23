@@ -59,7 +59,7 @@
   <script>
     const screen = document.getElementById("screen");
     const input = document.getElementById("cmd-input");
-    let codeLines = [], variables = {}, resolver = null;
+    let codeLines = new Array(), variables = {}, resolver = null;
     let bgRunId = 0;
 
     const esc = s => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
@@ -70,9 +70,11 @@
     }
 
     function ask(prompt = "") {
-    let audioCtx = null;
+      if (prompt) screen.innerHTML += esc(prompt);
+      return new Promise(res => { resolver = res; });
+    }
 
-     let audioCtx = null;
+    let audioCtx = null;
 
     function playSine(freq = 440, duration = 0.2) {
       if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
@@ -92,16 +94,13 @@
       bgRunId++;
     }
 
-      bgRunId++;
-    }
-
     async function startBgRun(rawCode) {
       stopBgRun();
       const myId = ++bgRunId;
       let clean = rawCode.trim();
       if (clean.startsWith("UCT-")) clean = clean.slice(4);
       const data = JSON.parse(decodeURIComponent(escape(atob(clean))));
-      const bgLines = data.c || [];
+      const bgLines = data.c || new Array();
       let bgColor = "";
       let jumps = 0;
 
@@ -161,7 +160,7 @@
         const c = (await ask("> COLOR (red, green, blue, yellow, white): ")).trim().toLowerCase();
         if (["red", "green", "blue", "yellow", "white"].includes(c)) {
           codeLines.push({ type: "color", color: c === "white" ? "" : c });
-          print(`> Text color set to ${c}.`, c === "white" ? "" : c);
+          print("> Text color set to " + c + ".", c === "white" ? "" : c);
         } else {
           print("> Invalid color! Choose red, green, blue, yellow, or white.", "red");
         }
@@ -178,7 +177,7 @@
             if (line.type === "color") {
               currentColor = line.color || "";
             } else if (line.type === "query") {
-              variables[line.k] = await ask(`> ${line.q} `);
+              variables[line.k] = await ask("> " + line.q + " ");
             } else if (line.type === "if") {
               if (String(variables[line.varName]).toLowerCase() === String(line.matchVal).toLowerCase()) {
                 if (line.gotoLine) {
@@ -212,15 +211,15 @@
           print("> SAVED CODE:", "blue");
           codeLines.forEach((line, i) => {
             if (typeof line === "object") {
-              if (line.type === "color") print(`${i + 1}: color ${line.color || "white"}`);
-              else if (line.type === "query") print(`${i + 1}: query ${line.k} -> "${line.q}"`);
-              else if (line.type === "if") print(`${i + 1}: if ${line.varName} == ${line.matchVal} -> print "${line.msg}"`);
-              else if (line.type === "wait") print(`${i + 1}: wait ${line.secs}s`);
-              else if (line.type === "sine") print(`${i + 1}: sine ${line.freq}Hz (${line.secs}s)`);
-              else if (line.type === "goto") print(`${i + 1}: goto line ${line.lineNum}`);
-              else if (line.type === "bgrun") print(`${i + 1}: bgrun ${line.code === "stop" ? "stop" : "[UCT Script]"}`);
+              if (line.type === "color") print((i + 1) + ": color " + (line.color || "white"));
+              else if (line.type === "query") print((i + 1) + ': query ' + line.k + ' -> "' + line.q + '"');
+              else if (line.type === "if") print((i + 1) + ': if ' + line.varName + ' == ' + line.matchVal + ' -> print "' + line.msg + '"');
+              else if (line.type === "wait") print((i + 1) + ": wait " + line.secs + "s");
+              else if (line.type === "sine") print((i + 1) + ": sine " + line.freq + "Hz (" + line.secs + "s)");
+              else if (line.type === "goto") print((i + 1) + ": goto line " + line.lineNum);
+              else if (line.type === "bgrun") print((i + 1) + ": bgrun " + (line.code === "stop" ? "stop" : "[UCT Script]"));
             } else {
-              print(`${i + 1}: print ${line}`);
+              print((i + 1) + ": print " + line);
             }
           });
         }
@@ -231,13 +230,13 @@
           const num = parseInt(await ask("> LINE NUMBER TO DELETE: "));
           if (num >= 1 && num <= codeLines.length) {
             codeLines.splice(num - 1, 1);
-            print(`> Deleted line ${num}!`, "yellow");
+            print("> Deleted line " + num + "!", "yellow");
           } else {
             print("> Invalid line number!", "red");
           }
         }
       } else if (cmd === "clearcode") {
-        codeLines = [];
+        codeLines = new Array();
         print("> Saved code cleared!", "yellow");
       } else if (cmd === "?HELP?" && !isRepeat) {
         print("> COMMAND LIST:\n ", "green");
@@ -254,10 +253,10 @@
           "goto : Jumps to a specific line number to create loops.",
           "bgrun : Runs a UCT share code in the background (or enter stop).",
           "repeat : Repeats the next command a set number of times.",
-          "# : Creates a comment, which does not affect code- only viewed by user.",
-          "/clear : Clears whole terminal.",
-          "math : Calculates two numbers (enter add, sub, mul, or div).",
-          "random : Generates a random number within a given range.",
+"# : Creates a comment, which does not affect code- only viewed by user.",
+"/clear : Clears whole terminal.",
+"math : Calculates two numbers (enter add, sub, mul, or div).",
+"random : Generates a random number within a given range.",
 "wait : Pauses for a given number of seconds.",
 "sine : Plays a terminal sound tone at a given pitch and duration.",
 "query : Gets and saves input from user during a program.",
@@ -356,12 +355,9 @@ print("> INVALID SHARE CODE ", "red");
 print("> INVALID SYNTAX ", "red");
 }
 }
-    (async () => {
-      intro();
-      while (true) await runCmd(await ask("> "));
-    })();
-  </script>
-</body>
-</html>
+(async () => {
+intro();
+while (true) await runCmd(await ask("> "));
+})();
 
 
