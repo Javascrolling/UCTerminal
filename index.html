@@ -342,7 +342,7 @@ let raw = (await ask("> PASTE SHARE CODE: ")).trim();
 try {
 if (raw.startsWith("UCT-")) raw = raw.slice(4);
 const data = JSON.parse(decodeURIComponent(escape(atob(raw))));
-codeLines = data.c || [];
+codeLines = data.c || new Array();
 variables = data.v || {};
 print("> Program loaded! Type rnvcode to run it.", "green");
 } catch {
@@ -352,9 +352,12 @@ print("> INVALID SHARE CODE ", "red");
 print("> INVALID SYNTAX ", "red");
 }
 }
-(async () => {
-intro();
-while (true) await runCmd(await ask("> "));
-})();
+    (async () => {
+      intro();
+      while (true) await runCmd(await ask("> "));
+    })();
+  </script>
+</body>
+</html>
 
 
