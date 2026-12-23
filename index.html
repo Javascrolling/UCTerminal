@@ -70,12 +70,7 @@
     }
 
     function ask(prompt = "") {
-      if (prompt) screen.innerHTML += esc(prompt);
-      return new Promise(res => { resolver = res; });
-    }
-
-    function playSine(freq = 440, duration = 0.2) {
-        let audioCtx = null;
+    let audioCtx = null;
 
     function playSine(freq = 440, duration = 0.2) {
       if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
@@ -88,12 +83,13 @@
       osc.connect(gain);
       gain.connect(audioCtx.destination);
       osc.start();
-      osc.stop(ctx.currentTime + duration);
+      osc.stop(audioCtx.currentTime + duration);
     }
 
     function stopBgRun() {
       bgRunId++;
     }
+
 
 
 
