@@ -72,6 +72,8 @@
     function ask(prompt = "") {
     let audioCtx = null;
 
+     let audioCtx = null;
+
     function playSine(freq = 440, duration = 0.2) {
       if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
       if (audioCtx.state === "suspended") audioCtx.resume();
@@ -90,10 +92,6 @@
       bgRunId++;
     }
 
-
-
-
-    function stopBgRun() {
       bgRunId++;
     }
 
