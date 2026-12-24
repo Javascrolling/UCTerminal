@@ -29,6 +29,12 @@ P.S. I found out the Github Page is better than Render because there can be up t
 
 Code sharing IS NOW AVAILABLE!!!!! LETS GOOOO!!!!
 
+Also here is the Colab page for all to view...
+
+         https://colab.research.google.com/drive/1OqPaR8c7T1-tYBL-H0gpZxAdP8ta0exw#scrollTo=UjwmKfD09JDu
+
+...Artifacts of the past, am I right?
+
 # HOW IT WORKS
 
 UCTerminal is designed to be like a conversation instead of all these Hacker-Typer things that you see in Mission Impossible. You type a command and the terminal guides you through each step:
