@@ -29,6 +29,17 @@ P.S. I found out the Github Page is better than Render because there can be up t
 
 Code sharing IS NOW AVAILABLE!!!!! LETS GOOOO!!!!
 
+# HOW IT LOOKS
+
+UCTerminal skips confusing brackets and parentheses so your code reads like a conversation:
+
+```text
+print Welcome to UCTerminal!
+query name What is your name?
+print Hello, $name!
+if name == Javascrolling print Hey, you made this language!
+```
+
 # PREVIEW AND FAQ
 Here is a simple text based RPG code: 
 
