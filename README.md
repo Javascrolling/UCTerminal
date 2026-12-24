@@ -29,16 +29,25 @@ P.S. I found out the Github Page is better than Render because there can be up t
 
 Code sharing IS NOW AVAILABLE!!!!! LETS GOOOO!!!!
 
-# HOW IT LOOKS
+# HOW IT WORKS
 
-UCTerminal skips confusing brackets and parentheses so your code reads like a conversation:
+UCTerminal is designed to be like a conversation instead of all these Hacker-Typer things that you see in Mission Impossible. You type a command and the terminal guides you through each step:
 
-```text
-print Welcome to UCTerminal!
-query name What is your name?
-print Hello, $name!
-if name == Javascrolling print Hey, you made this language!
-```
+1.  Type commands like `print`, `color`, `query`, `if`, or `sine` to add lines to your program.
+2.  Use `viewcode` to see your line numbers, `delline` to remove a mistake, or `clearcode` to start fresh.
+3.  Type `rnvcode` to run your saved program!
+4.  Type `save` to turn your whole program into a `UCT-...` share code, or `bgrun` to run a share code in the background.
+
+# COMMAND REFERENCE
+
+|      Category       |            Commands                |                        What They Do                                |
+| :--- | :--- | :---  |
+| **Program Control** | `rnvcode`, `viewcode`, `delline`, `clearcode` | Run, inspect, edit, or clear your saved program lines |
+| **Output & Style**  | `print`, `color`, `sine`, `/clear` | Display text, change text colors, play sound tones, or clear the screen |
+| **Logic & Loops**   | `=`, `if`, `goto`, `repeat`, `#`   | Store variables, check conditions, loop to line numbers, or add comments 
+| **Input & Math**    | `query`, `math`, `random`, `wait`  | Ask the user for input, do math, get random numbers, or pause 
+| **Sharing**         | `save`, `load`, `bgrun`, `?HELP?`  | Export/import `UCT-...` share codes, run background tasks, or view help |
+
 
 # PREVIEW AND FAQ
 Here is a simple text based RPG code: 
