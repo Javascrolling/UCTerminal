@@ -49,6 +49,13 @@
     .green { color: #4ade80; }
     .yellow { color: #facc15; }
     .red { color: #f87171; }
+    .uct-canvas {
+      display: block;
+      margin: 6px 0;
+      background: #141414;
+      border: 1px solid #333;
+      border-radius: 4px;
+    }
   </style>
 </head>
 <body>
@@ -72,6 +79,55 @@
     function ask(prompt = "") {
       if (prompt) screen.innerHTML += esc(prompt);
       return new Promise(res => { resolver = res; });
+    }
+
+    function resolveVal(val) {
+      return val in variables ? variables[val] : val;
+    }
+
+    function drawObject(line) {
+      const shape = String(resolveVal(line.shape) || "square").trim().toLowerCase();
+      const rawSize = parseFloat(resolveVal(line.size));
+      const size = Math.max(10, Math.min(320, isNaN(rawSize) ? 60 : rawSize));
+      const color = String(resolveVal(line.color) || "white").trim();
+      const mode = String(resolveVal(line.fillMode) || "fill").trim().toLowerCase();
+
+      const pad = 16;
+      const canvas = document.createElement("canvas");
+      canvas.className = "uct-canvas";
+      canvas.width = (shape === "rectangle" ? size * 1.6 : size) + pad * 2;
+      canvas.height = size + pad * 2;
+
+      const ctx = canvas.getContext("2d");
+      ctx.fillStyle = color;
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 3;
+
+      const cx = canvas.width / 2;
+      const cy = canvas.height / 2;
+      const half = size / 2;
+
+      ctx.beginPath();
+      if (shape === "circle") {
+        ctx.arc(cx, cy, half, 0, Math.PI * 2);
+      } else if (shape === "triangle") {
+        ctx.moveTo(cx, cy - half);
+        ctx.lineTo(cx + half, cy + half);
+        ctx.lineTo(cx - half, cy + half);
+        ctx.closePath();
+      } else if (shape === "rectangle") {
+        ctx.rect(pad, pad, size * 1.6, size);
+      } else {
+        ctx.rect(pad, pad, size, size);
+      }
+
+      if (mode === "outline") {
+        ctx.stroke();
+      } else {
+        ctx.fill();
+      }
+
+      screen.appendChild(canvas);
     }
 
     let audioCtx = null;
@@ -109,6 +165,7 @@
         const line = bgLines[i];
         if (typeof line === "object") {
           if (line.type === "color") bgColor = line.color || "";
+          else if (line.type === "object") drawObject(line);
           else if (line.type === "if") {
             if (String(variables[line.varName]).toLowerCase() === String(line.matchVal).toLowerCase()) {
               if (line.gotoLine) {
@@ -164,6 +221,13 @@
         } else {
           print("> Invalid color! Choose red, green, blue, yellow, or white.", "red");
         }
+      } else if (cmd === "object") {
+        const shape = (await ask("> SHAPE: ")).trim();
+        const size = (await ask("> SIZE: ")).trim();
+        const color = (await ask("> COLOR: ")).trim();
+        const fillMode = (await ask("> FILL OR OUTLINE: ")).trim();
+        codeLines.push({ type: "object", shape, size, color, fillMode });
+        print("> Added " + (fillMode || "fill") + " " + (shape || "square") + " object to program!", "yellow");
       } else if (cmd === "=") {
         const k = await ask("> Variable name: ");
         variables[k] = await ask("> Variable value: ");
@@ -176,6 +240,8 @@
           if (typeof line === "object") {
             if (line.type === "color") {
               currentColor = line.color || "";
+            } else if (line.type === "object") {
+              drawObject(line);
             } else if (line.type === "query") {
               variables[line.k] = await ask("> " + line.q + " ");
             } else if (line.type === "if") {
@@ -212,47 +278,50 @@
           codeLines.forEach((line, i) => {
             if (typeof line === "object") {
               if (line.type === "color") print((i + 1) + ": color " + (line.color || "white"));
-              else if (line.type === "query") print((i + 1) + ': query ' + line.k + ' -> "' + line.q + '"');
-              else if (line.type === "if") print((i + 1) + ': if ' + line.varName + ' == ' + line.matchVal + ' -> print "' + line.msg + '"');
-              else if (line.type === "wait") print((i + 1) + ": wait " + line.secs + "s");
-              else if (line.type === "sine") print((i + 1) + ": sine " + line.freq + "Hz (" + line.secs + "s)");
-              else if (line.type === "goto") print((i + 1) + ": goto line " + line.lineNum);
-              else if (line.type === "bgrun") print((i + 1) + ": bgrun " + (line.code === "stop" ? "stop" : "[UCT Script]"));
-            } else {
-              print((i + 1) + ": print " + line);
-            }
-          });
-        }
-      } else if (cmd === "delline" && !isRepeat) {
-        if (!codeLines.length) {
-          print("> No saved code to delete!", "yellow");
-        } else {
-          const num = parseInt(await ask("> LINE NUMBER TO DELETE: "));
-          if (num >= 1 && num <= codeLines.length) {
-            codeLines.splice(num - 1, 1);
-            print("> Deleted line " + num + "!", "yellow");
-          } else {
-            print("> Invalid line number!", "red");
-          }
-        }
-      } else if (cmd === "clearcode") {
-        codeLines = new Array();
-        print("> Saved code cleared!", "yellow");
-      } else if (cmd === "?HELP?" && !isRepeat) {
-        print("> COMMAND LIST:\n ", "green");
-        [
-          "rnvcode : Runs code",
-          "viewcode : Shows all saved program lines with line numbers.",
-          "delline : Deletes a specific line number from your saved code.",
-          "clearcode : Clears saved program lines.",
-          "?HELP? : Opens this command list.",
-          "print : Displays text and values.",
-          "color : Changes text color (red, green, blue, yellow, white).",
-          "= : Creates a variable with a name and a value.",
-          "if : Checks if a variable equals a value, then prints a message.",
-          "goto : Jumps to a specific line number to create loops.",
-          "bgrun : Runs a UCT share code in the background (or enter stop).",
-          "repeat : Repeats the next command a set number of times.",
+Use code with caution.
+else if (line.type === "object") print((i + 1) + ": object " + line.shape + " (size: " + line.size + ", color: " + line.color + ", " + line.fillMode + ")");
+else if (line.type === "query") print((i + 1) + ': query ' + line.k + ' -> "' + line.q + '"');
+else if (line.type === "if") print((i + 1) + ': if ' + line.varName + ' == ' + line.matchVal + ' -> print "' + line.msg + '"');
+else if (line.type === "wait") print((i + 1) + ": wait " + line.secs + "s");
+else if (line.type === "sine") print((i + 1) + ": sine " + line.freq + "Hz (" + line.secs + "s)");
+else if (line.type === "goto") print((i + 1) + ": goto line " + line.lineNum);
+else if (line.type === "bgrun") print((i + 1) + ": bgrun " + (line.code === "stop" ? "stop" : "[UCT Script]"));
+} else {
+print((i + 1) + ": print " + line);
+}
+});
+}
+} else if (cmd === "delline" && !isRepeat) {
+if (!codeLines.length) {
+print("> No saved code to delete!", "yellow");
+} else {
+const num = parseInt(await ask("> LINE NUMBER TO DELETE: "));
+if (num >= 1 && num <= codeLines.length) {
+codeLines.splice(num - 1, 1);
+print("> Deleted line " + num + "!", "yellow");
+} else {
+print("> Invalid line number!", "red");
+}
+}
+} else if (cmd === "clearcode") {
+codeLines = new Array();
+print("> Saved code cleared!", "yellow");
+} else if (cmd === "?HELP?" && !isRepeat) {
+print("> COMMAND LIST:\n ", "green");
+[
+"rnvcode : Runs code",
+"viewcode : Shows all saved program lines with line numbers.",
+"delline : Deletes a specific line number from your saved code.",
+"clearcode : Clears saved program lines.",
+"?HELP? : Opens this command list.",
+"print : Displays text and values.",
+"color : Changes text color (red, green, blue, yellow, white).",
+"object : Draws a shape (square, rectangle, circle, triangle) on a canvas.",
+"= : Creates a variable with a name and a value.",
+"if : Checks if a variable equals a value, then prints a message.",
+"goto : Jumps to a specific line number to create loops.",
+"bgrun : Runs a UCT share code in the background (or enter stop).",
+"repeat : Repeats the next command a set number of times.",
 "# : Creates a comment, which does not affect code- only viewed by user.",
 "/clear : Clears whole terminal.",
 "math : Calculates two numbers (enter add, sub, mul, or div).",
@@ -360,6 +429,4 @@ intro();
 while (true) await runCmd(await ask("> "));
 })();
 
-  </script>
-</body>
-</html>
+
