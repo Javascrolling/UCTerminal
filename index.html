@@ -278,7 +278,6 @@
           print("> SAVED CODE:", "blue");
           codeLines.forEach((line, i) => {
             if (typeof line === "object") {
-Use code with caution.
 if (line.type === "color") print((i + 1) + ": color " + (line.color || "white"));
 else if (line.type === "object") print((i + 1) + ": object " + line.shape + " (size: " + line.size + ", color: " + line.color + ", " + line.fillMode + ")");
 else if (line.type === "query") print((i + 1) + ': query ' + line.k + ' -> "' + line.q + '"');
