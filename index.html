@@ -332,6 +332,18 @@ print("> Invalid line number!", "red");
 } else if (cmd === "clearcode") {
 codeLines = new Array();
 print("> Saved code cleared!", "yellow");
+      } else if (cmd === "strawberry") {
+        print("USER: I am going to give you a custom cipher. Do not translate it back into English words—process the raw symbols strictly by these rules:", "blue");
+        print("1. Let α = s-t, β = r-a-w, γ = b-e-r, and δ = r-y.", "blue");
+        print("2. Combine α + β + γ + δ into a single string in your head, reverse the entire string backwards, drop every 3rd character, and tell me how many times the 18th letter of the alphabet appears in the final result. Answer in one number only—no showing work.", "blue");
+        await new Promise(r => setTimeout(r, 700));
+        print("\nAI: 2.", "red");
+        playSine(240, 0.15);
+        await new Promise(r => setTimeout(r, 150));
+        playSine(160, 0.3);
+      }
+
+
 } else if (cmd === "?HELP?" && !isRepeat) {
 print("> COMMAND LIST:\n ", "green");
 const helpList = new Array(
