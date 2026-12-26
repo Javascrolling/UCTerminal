@@ -1,4 +1,5 @@
-# Untitled Coding Terminal
+ # Untitled Coding Terminal
+
 <img width="343" height="142" alt="UCT LOGO" src="https://github.com/user-attachments/assets/fed6a7a8-875b-4958-942a-c5306d1c2e91" />
 
 
@@ -141,3 +142,7 @@ Made GITHUB PAGE!!! What a happy week this has been...  😊 Also added if comma
 
 12/23/26 
 Added background running (MAJOR UPD!!)
+
+
+12/26/26
+Added DRAWING/OBJECTS!!!  
