@@ -51,10 +51,11 @@
     .red { color: #f87171; }
     .uct-canvas {
       display: block;
-      margin: 6px 0;
+      margin: 8px 0;
       background: #141414;
       border: 1px solid #333;
       border-radius: 4px;
+      max-width: 100%;
     }
   </style>
 </head>
@@ -68,6 +69,7 @@
     const input = document.getElementById("cmd-input");
     let codeLines = new Array(), variables = {}, resolver = null;
     let bgRunId = 0;
+    let activeCanvas = null;
 
     const esc = s => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 
@@ -86,27 +88,42 @@
       return val in variables ? variables[val] : val;
     }
 
+    function getStageCanvas() {
+      if (!activeCanvas || !screen.contains(activeCanvas)) {
+        activeCanvas = document.createElement("canvas");
+        activeCanvas.className = "uct-canvas";
+        activeCanvas.width = 400;
+        activeCanvas.height = 250;
+        screen.appendChild(activeCanvas);
+      }
+      return activeCanvas;
+    }
+
+    function clearStageCanvas() {
+      if (activeCanvas && screen.contains(activeCanvas)) {
+        const ctx = activeCanvas.getContext("2d");
+        ctx.clearRect(0, 0, activeCanvas.width, activeCanvas.height);
+      }
+    }
+
     function drawObject(line) {
       const shape = String(resolveVal(line.shape) || "square").trim().toLowerCase();
       const rawSize = parseFloat(resolveVal(line.size));
-      const size = Math.max(10, Math.min(320, isNaN(rawSize) ? 60 : rawSize));
+      const size = Math.max(4, Math.min(350, isNaN(rawSize) ? 50 : rawSize));
       const color = String(resolveVal(line.color) || "white").trim();
       const mode = String(resolveVal(line.fillMode) || "fill").trim().toLowerCase();
 
-      const pad = 16;
-      const canvas = document.createElement("canvas");
-      canvas.className = "uct-canvas";
-      canvas.width = (shape === "rectangle" ? size * 1.6 : size) + pad * 2;
-      canvas.height = size + pad * 2;
+      const canvas = getStageCanvas();
+      const rawX = parseFloat(resolveVal(line.x));
+      const rawY = parseFloat(resolveVal(line.y));
+      const cx = isNaN(rawX) ? canvas.width / 2 : rawX;
+      const cy = isNaN(rawY) ? canvas.height / 2 : rawY;
+      const half = size / 2;
 
       const ctx = canvas.getContext("2d");
       ctx.fillStyle = color;
       ctx.strokeStyle = color;
       ctx.lineWidth = 3;
-
-      const cx = canvas.width / 2;
-      const cy = canvas.height / 2;
-      const half = size / 2;
 
       ctx.beginPath();
       if (shape === "circle") {
@@ -117,9 +134,9 @@
         ctx.lineTo(cx - half, cy + half);
         ctx.closePath();
       } else if (shape === "rectangle") {
-        ctx.rect(pad, pad, size * 1.6, size);
+        ctx.rect(cx - (size * 1.6) / 2, cy - half, size * 1.6, size);
       } else {
-        ctx.rect(pad, pad, size, size);
+        ctx.rect(cx - half, cy - half, size, size);
       }
 
       if (mode === "outline") {
@@ -127,8 +144,6 @@
       } else {
         ctx.fill();
       }
-
-      screen.appendChild(canvas);
     }
 
     let audioCtx = null;
@@ -167,6 +182,7 @@
         if (typeof line === "object") {
           if (line.type === "color") bgColor = line.color || "";
           else if (line.type === "object") drawObject(line);
+          else if (line.type === "clearcanvas") clearStageCanvas();
           else if (line.type === "if") {
             if (String(variables[line.varName]).toLowerCase() === String(line.matchVal).toLowerCase()) {
               if (line.gotoLine) {
@@ -227,13 +243,19 @@
         const size = (await ask("> SIZE: ")).trim();
         const color = (await ask("> COLOR: ")).trim();
         const fillMode = (await ask("> FILL OR OUTLINE: ")).trim();
-        codeLines.push({ type: "object", shape, size, color, fillMode });
-        print("> Added " + (fillMode || "fill") + " " + (shape || "square") + " object to program!", "yellow");
+        const x = (await ask("> X (0-400, blank=center): ")).trim();
+        const y = (await ask("> Y (0-250, blank=center): ")).trim();
+        codeLines.push({ type: "object", shape, size, color, fillMode, x, y });
+        print("> Added " + (fillMode || "fill") + " " + (shape || "square") + " at (" + (x || "200") + ", " + (y || "125") + ")!", "yellow");
+      } else if (cmd === "clearcanvas") {
+        codeLines.push({ type: "clearcanvas" });
+        print("> Added canvas clear to program.", "yellow");
       } else if (cmd === "=") {
         const k = await ask("> Variable name: ");
         variables[k] = await ask("> Variable value: ");
       } else if (cmd === "rnvcode") {
         print("\n\n--OUTPUT--", "blue");
+        activeCanvas = null;
         let currentColor = "";
         let jumps = 0;
         for (let i = 0; i < codeLines.length; i++) {
@@ -243,6 +265,8 @@
               currentColor = line.color || "";
             } else if (line.type === "object") {
               drawObject(line);
+            } else if (line.type === "clearcanvas") {
+              clearStageCanvas();
             } else if (line.type === "query") {
               variables[line.k] = await ask("> " + line.q + " ");
             } else if (line.type === "if") {
@@ -251,35 +275,37 @@
                   if (++jumps > 500) { print("> Loop limit reached!", "red"); break; }
                   i = line.gotoLine - 2;
                 } else {
-                  print(line.msg in variables ? variables[line.msg] : line.msg, currentColor);
-                }
-              }
-            } else if (line.type === "wait") {
-              await new Promise(r => setTimeout(r, line.secs * 1000));
-            } else if (line.type === "sine") {
-              playSine(line.freq, line.secs);
-              await new Promise(r => setTimeout(r, line.secs * 1000));
-            } else if (line.type === "goto") {
-              if (++jumps > 500) { print("> Loop limit reached!", "red"); break; }
-              i = line.lineNum - 2;
-            } else if (line.type === "bgrun") {
-              if (line.code === "stop") stopBgRun();
-              else startBgRun(line.code);
-            }
-          } else {
-            print(line in variables ? variables[line] : line, currentColor);
-          }
-        }
-        stopBgRun();
-      } else if (cmd === "viewcode" && !isRepeat) {
-        if (!codeLines.length) {
-          print("> No saved code yet!", "yellow");
-        } else {
-          print("> SAVED CODE:", "blue");
-          codeLines.forEach((line, i) => {
-            if (typeof line === "object") {
+Use code with caution.
+print(line.msg in variables ? variables[line.msg] : line.msg, currentColor);
+}
+}
+} else if (line.type === "wait") {
+await new Promise(r => setTimeout(r, line.secs * 1000));
+} else if (line.type === "sine") {
+playSine(line.freq, line.secs);
+await new Promise(r => setTimeout(r, line.secs * 1000));
+} else if (line.type === "goto") {
+if (++jumps > 500) { print("> Loop limit reached!", "red"); break; }
+i = line.lineNum - 2;
+} else if (line.type === "bgrun") {
+if (line.code === "stop") stopBgRun();
+else startBgRun(line.code);
+}
+} else {
+print(line in variables ? variables[line] : line, currentColor);
+}
+}
+stopBgRun();
+} else if (cmd === "viewcode" && !isRepeat) {
+if (!codeLines.length) {
+print("> No saved code yet!", "yellow");
+} else {
+print("> SAVED CODE:", "blue");
+codeLines.forEach((line, i) => {
+if (typeof line === "object") {
 if (line.type === "color") print((i + 1) + ": color " + (line.color || "white"));
-else if (line.type === "object") print((i + 1) + ": object " + line.shape + " (size: " + line.size + ", color: " + line.color + ", " + line.fillMode + ")");
+else if (line.type === "object") print((i + 1) + ": object " + line.shape + " (size: " + line.size + ", color: " + line.color + ", " + line.fillMode + ", x: " + (line.x || "200") + ", y: " + (line.y || "125") + ")");
+else if (line.type === "clearcanvas") print((i + 1) + ": clearcanvas");
 else if (line.type === "query") print((i + 1) + ': query ' + line.k + ' -> "' + line.q + '"');
 else if (line.type === "if") print((i + 1) + ': if ' + line.varName + ' == ' + line.matchVal + ' -> print "' + line.msg + '"');
 else if (line.type === "wait") print((i + 1) + ": wait " + line.secs + "s");
@@ -316,7 +342,8 @@ const helpList = new Array(
 "?HELP? : Opens this command list.",
 "print : Displays text and values.",
 "color : Changes text color (red, green, blue, yellow, white).",
-"object : Draws a shape (square, rectangle, circle, triangle) on a canvas.",
+"object : Draws a shape (square, rectangle, circle, triangle) at X, Y on the canvas.",
+"clearcanvas : Clears the current drawing canvas.",
 "= : Creates a variable with a name and a value.",
 "if : Checks if a variable equals a value, then prints a message.",
 "goto : Jumps to a specific line number to create loops.",
@@ -337,6 +364,7 @@ helpList.forEach(c => print("> " + c, "green"));
 await ask("> COMMENT: ");
 } else if (cmd === "/clear") {
 stopBgRun();
+activeCanvas = null;
 screen.innerHTML = "";
 await new Promise(r => setTimeout(r, 100));
 intro();
@@ -429,8 +457,3 @@ print("> INVALID SYNTAX ", "red");
 intro();
 while (true) await runCmd(await ask("> "));
 })();
-
-
-  </script>
-</body>
-</html>
