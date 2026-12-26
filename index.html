@@ -66,7 +66,7 @@
   <script>
     const screen = document.getElementById("screen");
     const input = document.getElementById("cmd-input");
-    let codeLines = [], variables = {}, resolver = null;
+    let codeLines = new Array(), variables = {}, resolver = null;
     let bgRunId = 0;
 
     const esc = s => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
@@ -157,7 +157,7 @@
       let clean = rawCode.trim();
       if (clean.startsWith("UCT-")) clean = clean.slice(4);
       const data = JSON.parse(decodeURIComponent(escape(atob(clean))));
-      const bgLines = data.c || [];
+      const bgLines = data.c || new Array();
       let bgColor = "";
       let jumps = 0;
 
@@ -305,11 +305,11 @@ print("> Invalid line number!", "red");
 }
 }
 } else if (cmd === "clearcode") {
-codeLines = [];
+codeLines = new Array();
 print("> Saved code cleared!", "yellow");
 } else if (cmd === "?HELP?" && !isRepeat) {
 print("> COMMAND LIST:\n ", "green");
-[
+const helpList = new Array(
 "rnvcode : Runs code",
 "viewcode : Shows all saved program lines with line numbers.",
 "delline : Deletes a specific line number from your saved code.",
@@ -332,7 +332,8 @@ print("> COMMAND LIST:\n ", "green");
 "query : Gets and saves input from user during a program.",
 "save : Generates a shareable code for your saved program.",
 "load : Loads a shared program code."
-].forEach(c => print("> " + c, "green"));
+);
+helpList.forEach(c => print("> " + c, "green"));
 } else if (cmd === "#") {
 await ask("> COMMENT: ");
 } else if (cmd === "/clear") {
@@ -415,7 +416,7 @@ let raw = (await ask("> PASTE SHARE CODE: ")).trim();
 try {
 if (raw.startsWith("UCT-")) raw = raw.slice(4);
 const data = JSON.parse(decodeURIComponent(escape(atob(raw))));
-codeLines = data.c || [];
+codeLines = data.c || new Array();
 variables = data.v || {};
 print("> Program loaded! Type rnvcode to run it.", "green");
 } catch {
@@ -429,6 +430,7 @@ print("> INVALID SYNTAX ", "red");
 intro();
 while (true) await runCmd(await ask("> "));
 })();
+
 
   </script>
 </body>
