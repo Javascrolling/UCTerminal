@@ -89,6 +89,7 @@ A- Because I wanted to.
 
 
 # UPDATE LOG
+strawberry
 
 11/27/26
 Startup- added print w/ txt and var, comments, runcode, help/command menu, created logo
