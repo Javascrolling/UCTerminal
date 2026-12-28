@@ -259,7 +259,9 @@
             getListItem(line.name, line.index, line.saveVar, bgColor);
           } else if (line.type === "if") {
             if (String(variables[line.varName]).toLowerCase() === String(line.matchVal).toLowerCase()) {
-              if (line.gotoLine) {
+              if (line.setVar) {
+                variables[line.setVar] = resolveVal(line.setVal);
+              } else if (line.gotoLine) {
                 if (++jumps > 5000) return;
                 i = line.gotoLine - 2;
               } else {
@@ -304,180 +306,183 @@
       print("____________________________________________________________________________________________________________________________________________\n \n ");
     }
 
+
     async function runCmd(cmd, isRepeat = false) {
       if (cmd === "print") {
         codeLines.push(await ask("> print: "));
       } else if (cmd === "color") {
-
-const c = (await ask("> COLOR (red, green, blue, yellow, white): ")).trim().toLowerCase();
-if (["red", "green", "blue", "yellow", "white"].includes(c)) {
-codeLines.push({ type: "color", color: c === "white" ? "" : c });
-print("> Text color set to " + c + ".", c === "white" ? "" : c);
-} else {
-print("> Invalid color! Choose red, green, blue, yellow, or white.", "red");
-}
-} else if (cmd === "object") {
-const shape = (await ask("> SHAPE: ")).trim();
-const size = (await ask("> SIZE: ")).trim();
-const color = (await ask("> COLOR: ")).trim();
-const fillMode = (await ask("> FILL OR OUTLINE: ")).trim();
-const x = (await ask("> X (0-400, blank=center): ")).trim();
-const y = (await ask("> Y (0-250, blank=center): ")).trim();
-codeLines.push({ type: "object", shape, size, color, fillMode, x, y });
-print("> Added " + (fillMode || "fill") + " " + (shape || "square") + " at (" + (x || "200") + ", " + (y || "125") + ")!", "yellow");
-} else if (cmd === "clearcanvas") {
-codeLines.push({ type: "clearcanvas" });
-print("> Added canvas clear to program.", "yellow");
-} else if (cmd === "list") {
-const name = (await ask("> LIST NAME: ")).trim();
-if (name) {
-lists[name] = new Array();
-codeLines.push({ type: "list", name });
-print('> Created list "' + name + '".', "yellow");
-} else {
-print("> List name cannot be empty!", "red");
-}
-} else if (cmd === "addLItem") {
-const name = (await ask("> LIST NAME: ")).trim();
-const item = await ask("> ITEM TO ADD: ");
-if (!lists[name]) lists[name] = new Array();
-lists[name].push(resolveVal(item));
-codeLines.push({ type: "addLItem", name, item });
-print('> Added "' + item + '" to list "' + name + '".', "yellow");
-} else if (cmd === "item#") {
-const name = (await ask("> LIST NAME: ")).trim();
-const index = (await ask("> ITEM NUMBER (1, 2, ...): ")).trim();
-const saveVar = (await ask("> SAVE TO VARIABLE (or blank to print): ")).trim();
-codeLines.push({ type: "item#", name, index, saveVar });
-if (saveVar) {
-getListItem(name, index, saveVar);
-print('> Added item #' + index + ' of "' + name + '" -> variable "' + saveVar + '".', "yellow");
-} else {
-print('> Added print item #' + index + ' of "' + name + '" to program.', "yellow");
-}
-} else if (cmd === "liveinput" && !isRepeat) {
-const varName = (await ask("> SAVE KEY TO VARIABLE: ")).trim();
-const mode = (await ask("> MODE (secs or line): ")).trim().toLowerCase();
-if (mode !== "secs" && mode !== "line") {
-print("> Invalid mode! Choose secs or line.", "red");
-} else {
-const limit = parseFloat(await ask(mode === "secs" ? "> FOR HOW MANY SECS: " : "> UNTIL LINE NUMBER: ")) || 5;
-codeLines.push({ type: "liveinput", varName, mode, limit });
-print("> Added liveinput -> " + varName + " (" + (mode === "secs" ? limit + "s" : "until line " + limit) + "). Click output during run to steer!", "yellow");
-}
-} else if (cmd === "=") {
-const k = await ask("> Variable name: ");
-variables[k] = await ask("> Variable value: ");
-} else if (cmd === "rnvcode") {
-print("\n\n--OUTPUT--", "blue");
-activeCanvas = null;
-stopLiveInput();
-let currentColor = "";
-let jumps = 0;
-for (let i = 0; i < codeLines.length; i++) {
-checkLiveInput(i + 1);
-const line = codeLines[i];
-if (typeof line === "object") {
-if (line.type === "color") {
-currentColor = line.color || "";
-} else if (line.type === "object") {
-drawObject(line);
-} else if (line.type === "clearcanvas") {
-clearStageCanvas();
-} else if (line.type === "list") {
-lists[line.name] = new Array();
-} else if (line.type === "addLItem") {
-if (!lists[line.name]) lists[line.name] = new Array();
-lists[line.name].push(resolveVal(line.item));
-} else if (line.type === "item#") {
-getListItem(line.name, line.index, line.saveVar, currentColor);
-} else if (line.type === "liveinput") {
-startLiveInput(line.varName, line.mode, line.limit);
-} else if (line.type === "query") {
-stopLiveInput();
-variables[line.k] = await ask("> " + line.q + " ");
-} else if (line.type === "if") {
-if (String(variables[line.varName]).toLowerCase() === String(line.matchVal).toLowerCase()) {
-if (line.gotoLine) {
-if (++jumps > 500) { print("> Loop limit reached!", "red"); break; }
-i = line.gotoLine - 2;
-} else {
-print(line.msg in variables ? variables[line.msg] : line.msg, currentColor);
-}
-}
-} else if (line.type === "wait") {
-await new Promise(r => setTimeout(r, line.secs * 1000));
-} else if (line.type === "sine") {
-playSine(line.freq, line.secs);
-await new Promise(r => setTimeout(r, line.secs * 1000));
-} else if (line.type === "goto") {
-if (++jumps > 500) { print("> Loop limit reached!", "red"); break; }
-i = line.lineNum - 2;
-} else if (line.type === "bgrun") {
-if (line.code === "stop") stopBgRun();
-else startBgRun(line.code);
-}
-} else {
-print(line in variables ? variables[line] : line, currentColor);
-}
-}
-stopLiveInput();
-stopBgRun();
-} else if (cmd === "viewcode" && !isRepeat) {
-if (!codeLines.length) {
-print("> No saved code yet!", "yellow");
-} else {
-print("> SAVED CODE:", "blue");
-codeLines.forEach((line, i) => {
-if (typeof line === "object") {
-if (line.type === "color") print((i + 1) + ": color " + (line.color || "white"));
-else if (line.type === "object") print((i + 1) + ": object " + line.shape + " (size: " + line.size + ", color: " + line.color + ", " + line.fillMode + ", x: " + (line.x || "200") + ", y: " + (line.y || "125") + ")");
-else if (line.type === "clearcanvas") print((i + 1) + ": clearcanvas");
-else if (line.type === "list") print((i + 1) + ': list "' + line.name + '"');
-else if (line.type === "addLItem") print((i + 1) + ': addLItem "' + line.item + '" -> "' + line.name + '"');
-else if (line.type === "item#") print((i + 1) + ': item# ' + line.index + ' of "' + line.name + '"' + (line.saveVar ? ' -> ' + line.saveVar : ' (print)'));
-else if (line.type === "liveinput") print((i + 1) + ": liveinput -> " + line.varName + " (" + (line.mode === "secs" ? line.limit + "s" : "until line " + line.limit) + ")");
-else if (line.type === "query") print((i + 1) + ': query ' + line.k + ' -> "' + line.q + '"');
-else if (line.type === "if") print((i + 1) + ': if ' + line.varName + ' == ' + line.matchVal + ' -> print "' + line.msg + '"');
-else if (line.type === "wait") print((i + 1) + ": wait " + line.secs + "s");
-else if (line.type === "sine") print((i + 1) + ": sine " + line.freq + "Hz (" + line.secs + "s)");
-else if (line.type === "goto") print((i + 1) + ": goto line " + line.lineNum);
-else if (line.type === "bgrun") print((i + 1) + ": bgrun " + (line.code === "stop" ? "stop" : "[UCT Script]"));
-} else {
-print((i + 1) + ": print " + line);
-}
-});
-}
-} else if (cmd === "delline" && !isRepeat) {
-if (!codeLines.length) {
-print("> No saved code to delete!", "yellow");
-} else {
-const num = parseInt(await ask("> LINE NUMBER TO DELETE: "));
-if (num >= 1 && num <= codeLines.length) {
-codeLines.splice(num - 1, 1);
-print("> Deleted line " + num + "!", "yellow");
-} else {
-print("> Invalid line number!", "red");
-}
-}
-} else if (cmd === "clearcode") {
-codeLines = new Array();
-lists = {};
-print("> Saved code and lists cleared!", "yellow");
-} else if (cmd === "strawberry") {
-print("USER: I am going to give you a custom cipher. Do not translate it back into English words—process the raw symbols strictly by these rules:", "blue");
-print("1. Let α = s-t, β = r-a-w, γ = b-e-r, and δ = r-y.", "blue");
-print("2. Combine α + β + γ + δ into a single string in your head, reverse the entire string backwards, drop every 3rd character, and tell me how many times the 18th letter of the alphabet appears in the final result. Answer in one number only—no showing work.", "blue");
-await new Promise(r => setTimeout(r, 700));
-print("\nAI: 2.", "red");
-playSine(240, 0.15);
-await new Promise(r => setTimeout(r, 150));
-playSine(160, 0.3);
-} else if (cmd === "?HELP?" && !isRepeat) {
-print("> COMMAND LIST:\n ", "green");
-const helpList = new Array(
-"rnvcode : Runs code",
-"viewcode : Shows all saved program lines with line numbers.",
+        const c = (await ask("> COLOR (red, green, blue, yellow, white): ")).trim().toLowerCase();
+        if (["red", "green", "blue", "yellow", "white"].includes(c)) {
+          codeLines.push({ type: "color", color: c === "white" ? "" : c });
+          print("> Text color set to " + c + ".", c === "white" ? "" : c);
+        } else {
+          print("> Invalid color! Choose red, green, blue, yellow, or white.", "red");
+        }
+      } else if (cmd === "object") {
+        const shape = (await ask("> SHAPE: ")).trim();
+        const size = (await ask("> SIZE: ")).trim();
+        const color = (await ask("> COLOR: ")).trim();
+        const fillMode = (await ask("> FILL OR OUTLINE: ")).trim();
+        const x = (await ask("> X (0-400, blank=center): ")).trim();
+        const y = (await ask("> Y (0-250, blank=center): ")).trim();
+        codeLines.push({ type: "object", shape, size, color, fillMode, x, y });
+        print("> Added " + (fillMode || "fill") + " " + (shape || "square") + " at (" + (x || "200") + ", " + (y || "125") + ")!", "yellow");
+      } else if (cmd === "clearcanvas") {
+        codeLines.push({ type: "clearcanvas" });
+        print("> Added canvas clear to program.", "yellow");
+      } else if (cmd === "list") {
+        const name = (await ask("> LIST NAME: ")).trim();
+        if (name) {
+          lists[name] = new Array();
+          codeLines.push({ type: "list", name });
+          print('> Created list "' + name + '".', "yellow");
+        } else {
+          print("> List name cannot be empty!", "red");
+        }
+      } else if (cmd === "addLItem") {
+        const name = (await ask("> LIST NAME: ")).trim();
+        const item = await ask("> ITEM TO ADD: ");
+        if (!lists[name]) lists[name] = new Array();
+        lists[name].push(resolveVal(item));
+        codeLines.push({ type: "addLItem", name, item });
+        print('> Added "' + item + '" to list "' + name + '".', "yellow");
+      } else if (cmd === "item#") {
+        const name = (await ask("> LIST NAME: ")).trim();
+        const index = (await ask("> ITEM NUMBER (1, 2, ...): ")).trim();
+        const saveVar = (await ask("> SAVE TO VARIABLE (or blank to print): ")).trim();
+        codeLines.push({ type: "item#", name, index, saveVar });
+        if (saveVar) {
+          getListItem(name, index, saveVar);
+          print('> Added item #' + index + ' of "' + name + '" -> variable "' + saveVar + '".', "yellow");
+        } else {
+          print('> Added print item #' + index + ' of "' + name + '" to program.', "yellow");
+        }
+      } else if (cmd === "liveinput" && !isRepeat) {
+        const varName = (await ask("> SAVE KEY TO VARIABLE: ")).trim();
+        const mode = (await ask("> MODE (secs or line): ")).trim().toLowerCase();
+        if (mode !== "secs" && mode !== "line") {
+          print("> Invalid mode! Choose secs or line.", "red");
+        } else {
+          const limit = parseFloat(await ask(mode === "secs" ? "> FOR HOW MANY SECS: " : "> UNTIL LINE NUMBER: ")) || 5;
+          codeLines.push({ type: "liveinput", varName, mode, limit });
+          print("> Added liveinput -> " + varName + " (" + (mode === "secs" ? limit + "s" : "until line " + limit) + "). Click output during run to steer!", "yellow");
+        }
+      } else if (cmd === "=") {
+        const k = await ask("> Variable name: ");
+        variables[k] = await ask("> Variable value: ");
+      } else if (cmd === "rnvcode") {
+        print("\n\n--OUTPUT--", "blue");
+        activeCanvas = null;
+        stopLiveInput();
+        let currentColor = "";
+        let jumps = 0;
+        for (let i = 0; i < codeLines.length; i++) {
+          checkLiveInput(i + 1);
+          const line = codeLines[i];
+          if (typeof line === "object") {
+            if (line.type === "color") {
+              currentColor = line.color || "";
+            } else if (line.type === "object") {
+              drawObject(line);
+            } else if (line.type === "clearcanvas") {
+              clearStageCanvas();
+            } else if (line.type === "list") {
+              lists[line.name] = new Array();
+            } else if (line.type === "addLItem") {
+              if (!lists[line.name]) lists[line.name] = new Array();
+              lists[line.name].push(resolveVal(line.item));
+            } else if (line.type === "item#") {
+              getListItem(line.name, line.index, line.saveVar, currentColor);
+            } else if (line.type === "liveinput") {
+              startLiveInput(line.varName, line.mode, line.limit);
+            } else if (line.type === "query") {
+              stopLiveInput();
+              variables[line.k] = await ask("> " + line.q + " ");
+            } else if (line.type === "if") {
+              if (String(variables[line.varName]).toLowerCase() === String(line.matchVal).toLowerCase()) {
+                if (line.setVar) {
+                  variables[line.setVar] = resolveVal(line.setVal);
+                } else if (line.gotoLine) {
+                  if (++jumps > 500) { print("> Loop limit reached!", "red"); break; }
+                  i = line.gotoLine - 2;
+                } else {
+                  print(line.msg in variables ? variables[line.msg] : line.msg, currentColor);
+                }
+              }
+            } else if (line.type === "wait") {
+              await new Promise(r => setTimeout(r, line.secs * 1000));
+            } else if (line.type === "sine") {
+              playSine(line.freq, line.secs);
+              await new Promise(r => setTimeout(r, line.secs * 1000));
+            } else if (line.type === "goto") {
+              if (++jumps > 500) { print("> Loop limit reached!", "red"); break; }
+              i = line.lineNum - 2;
+            } else if (line.type === "bgrun") {
+              if (line.code === "stop") stopBgRun();
+              else startBgRun(line.code);
+            }
+          } else {
+            print(line in variables ? variables[line] : line, currentColor);
+          }
+        }
+        stopLiveInput();
+        stopBgRun();
+      } else if (cmd === "viewcode" && !isRepeat) {
+        if (!codeLines.length) {
+          print("> No saved code yet!", "yellow");
+        } else {
+          print("> SAVED CODE:", "blue");
+          codeLines.forEach((line, i) => {
+            if (typeof line === "object") {
+              if (line.type === "color") print((i + 1) + ": color " + (line.color || "white"));
+              else if (line.type === "object") print((i + 1) + ": object " + line.shape + " (size: " + line.size + ", color: " + line.color + ", " + line.fillMode + ", x: " + (line.x || "200") + ", y: " + (line.y || "125") + ")");
+              else if (line.type === "clearcanvas") print((i + 1) + ": clearcanvas");
+              else if (line.type === "list") print((i + 1) + ': list "' + line.name + '"');
+              else if (line.type === "addLItem") print((i + 1) + ': addLItem "' + line.item + '" -> "' + line.name + '"');
+              else if (line.type === "item#") print((i + 1) + ': item# ' + line.index + ' of "' + line.name + '"' + (line.saveVar ? ' -> ' + line.saveVar : ' (print)'));
+              else if (line.type === "liveinput") print((i + 1) + ": liveinput -> " + line.varName + " (" + (line.mode === "secs" ? line.limit + "s" : "until line " + line.limit) + ")");
+              else if (line.type === "query") print((i + 1) + ': query ' + line.k + ' -> "' + line.q + '"');
+              else if (line.type === "if") print((i + 1) + ': if ' + line.varName + ' == ' + line.matchVal + (line.setVar ? ' -> set ' + line.setVar + ' = ' + line.setVal : ' -> print "' + line.msg + '"'));
+              else if (line.type === "wait") print((i + 1) + ": wait " + line.secs + "s");
+              else if (line.type === "sine") print((i + 1) + ": sine " + line.freq + "Hz (" + line.secs + "s)");
+              else if (line.type === "goto") print((i + 1) + ": goto line " + line.lineNum);
+              else if (line.type === "bgrun") print((i + 1) + ": bgrun " + (line.code === "stop" ? "stop" : "[UCT Script]"));
+            } else {
+              print((i + 1) + ": print " + line);
+            }
+          });
+        }
+      } else if (cmd === "delline" && !isRepeat) {
+        if (!codeLines.length) {
+          print("> No saved code to delete!", "yellow");
+        } else {
+          const num = parseInt(await ask("> LINE NUMBER TO DELETE: "));
+          if (num >= 1 && num <= codeLines.length) {
+            codeLines.splice(num - 1, 1);
+            print("> Deleted line " + num + "!", "yellow");
+          } else {
+            print("> Invalid line number!", "red");
+          }
+        }
+      } else if (cmd === "clearcode") {
+        codeLines = new Array();
+        lists = {};
+        print("> Saved code and lists cleared!", "yellow");
+      } else if (cmd === "strawberry") {
+        print("USER: I am going to give you a custom cipher. Do not translate it back into English words—process the raw symbols strictly by these rules:", "blue");
+        print("1. Let α = s-t, β = r-a-w, γ = b-e-r, and δ = r-y.", "blue");
+        print("2. Combine α + β + γ + δ into a single string in your head, reverse the entire string backwards, drop every 3rd character, and tell me how many times the 18th letter of the alphabet appears in the final result. Answer in one number only—no showing work.", "blue");
+        await new Promise(r => setTimeout(r, 700));
+        print("\nAI: 2.", "red");
+        playSine(240, 0.15);
+        await new Promise(r => setTimeout(r, 150));
+        playSine(160, 0.3);
+      } else if (cmd === "?HELP?" && !isRepeat) {
+        print("> COMMAND LIST:\n ", "green");
+        const helpList = new Array(
+          "rnvcode : Runs code",
+          "viewcode : Shows all saved program lines with line numbers.",
+Use code with caution.
 "delline : Deletes a specific line number from your saved code.",
 "clearcode : Clears saved program lines and lists.",
 "?HELP? : Opens this command list.",
@@ -490,7 +495,7 @@ const helpList = new Array(
 "item# : Prints or saves a specific numbered item from a list.",
 "liveinput : Captures real-time key presses into a variable until a line # or # secs (click output to focus).",
 "= : Creates a variable with a name and a value.",
-"if : Checks if a variable equals a value, then prints a message.",
+"if : Checks if a variable equals a value, then prints a message or sets a variable.",
 "goto : Jumps to a specific line number to create loops.",
 "bgrun : Runs a UCT share code in the background (or enter stop).",
 "repeat : Repeats the next command a set number of times.",
@@ -553,9 +558,17 @@ print('> Added question "' + q + '" to program.', "yellow");
 } else if (cmd === "if" && !isRepeat) {
 const varName = await ask("> VARIABLE NAME: ");
 const matchVal = await ask("> EQUALS VALUE: ");
+const action = (await ask("> ACTION (print or set): ")).trim().toLowerCase();
+if (action === "set") {
+const setVar = await ask("> SET VARIABLE NAME: ");
+const setVal = await ask("> TO VALUE: ");
+codeLines.push({ type: "if", varName, matchVal, setVar, setVal });
+print("> Added IF rule: set " + setVar + " = " + setVal + ".", "yellow");
+} else {
 const msg = await ask("> THEN PRINT: ");
 codeLines.push({ type: "if", varName, matchVal, msg });
 print("> Added IF rule to program.", "yellow");
+}
 } else if (cmd === "goto" && !isRepeat) {
 const lineNum = parseInt(await ask("> JUMP TO LINE NUMBER: ")) || 1;
 codeLines.push({ type: "goto", lineNum });
