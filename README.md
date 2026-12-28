@@ -45,7 +45,11 @@ UCTerminal is designed to be like a conversation instead of all these Hacker-Typ
 3.  Type `rnvcode` to run your saved program!
 4.  Type `save` to turn your whole program into a `UCT-...` share code, or `bgrun` to run a share code in the background.
 
-# COMMAND REFERENCE
+# COMMAND REFERENCE AND TUTORIAL
+
+Here is the tutorial: https://files.catbox.moe/yfpccv.mp4
+
+
 
 |      Category       |            Commands                |                        What They Do                                |
 | :--- | :--- | :---  |
@@ -147,3 +151,9 @@ Added background running (MAJOR UPD!!)
 
 12/26/26
 Added DRAWING/OBJECTS!!!  
+
+12/27/26
+Made tutorial video... you don't know how HARD it is to do.
+
+12/27/26
+Fix tutorial video. ALSO hard.
