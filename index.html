@@ -30,6 +30,11 @@
       overflow-wrap: break-word;
       display: flex;
       flex-direction: column-reverse;
+      outline: none;
+      border: 2px solid transparent;
+    }
+    #term-box.live-active:focus {
+      border-color: #5c9eff;
     }
     #cmd-input {
       flex: 0 0 46px;
@@ -61,15 +66,17 @@
 </head>
 <body>
   <div id="app">
-    <div id="term-box"><div id="screen" style="width:100%;"></div></div>
+    <div id="term-box" tabindex="0"><div id="screen" style="width:100%;"></div></div>
     <input id="cmd-input" type="text" autocomplete="off" autofocus />
   </div>
   <script>
+    const termBox = document.getElementById("term-box");
     const screen = document.getElementById("screen");
     const input = document.getElementById("cmd-input");
     let codeLines = new Array(), variables = {}, lists = {}, resolver = null;
     let bgRunId = 0;
     let activeCanvas = null;
+    let liveState = null;
 
     const esc = s => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 
@@ -81,12 +88,53 @@
 
     function ask(prompt = "") {
       if (prompt) screen.insertAdjacentHTML("beforeend", esc(prompt));
+      input.focus();
       return new Promise(res => { resolver = res; });
     }
 
     function resolveVal(val) {
       return val in variables ? variables[val] : val;
     }
+
+    function startLiveInput(varName, mode, limit) {
+      stopLiveInput();
+      liveState = {
+        varName,
+        mode,
+        untilTime: mode === "secs" ? Date.now() + limit * 1000 : Infinity,
+        untilLine: mode === "line" ? limit : Infinity
+      };
+      termBox.classList.add("live-active");
+      termBox.focus();
+    }
+
+    function stopLiveInput() {
+      if (liveState) {
+        liveState = null;
+        termBox.classList.remove("live-active");
+        input.focus();
+      }
+    }
+
+    function checkLiveInput(currentLineNum) {
+      if (!liveState) return;
+      if (liveState.mode === "secs" && Date.now() >= liveState.untilTime) {
+        stopLiveInput();
+      } else if (liveState.mode === "line" && currentLineNum >= liveState.untilLine) {
+        stopLiveInput();
+      }
+    }
+
+    termBox.addEventListener("keydown", e => {
+      if (liveState) {
+        if (liveState.mode === "secs" && Date.now() >= liveState.untilTime) {
+          stopLiveInput();
+          return;
+        }
+        e.preventDefault();
+        variables[liveState.varName] = e.key === " " ? "space" : e.key;
+      }
+    });
 
     function getListItem(listName, idxRaw, saveVar, cls = "") {
       const arr = lists[listName];
@@ -244,8 +292,11 @@
       }
     });
 
-    document.addEventListener("click", () => {
-      if (!window.getSelection().toString()) input.focus();
+    termBox.addEventListener("click", () => {
+      if (!window.getSelection().toString()) {
+        if (liveState) termBox.focus();
+        else input.focus();
+      }
     });
 
     function intro() {
@@ -257,30 +308,31 @@
       if (cmd === "print") {
         codeLines.push(await ask("> print: "));
       } else if (cmd === "color") {
-        const c = (await ask("> COLOR (red, green, blue, yellow, white): ")).trim().toLowerCase();
-        if (["red", "green", "blue", "yellow", "white"].includes(c)) {
-          codeLines.push({ type: "color", color: c === "white" ? "" : c });
-          print("> Text color set to " + c + ".", c === "white" ? "" : c);
-        } else {
-          print("> Invalid color! Choose red, green, blue, yellow, or white.", "red");
-        }
-      } else if (cmd === "object") {
-        const shape = (await ask("> SHAPE: ")).trim();
-        const size = (await ask("> SIZE: ")).trim();
-        const color = (await ask("> COLOR: ")).trim();
-        const fillMode = (await ask("> FILL OR OUTLINE: ")).trim();
-        const x = (await ask("> X (0-400, blank=center): ")).trim();
-        const y = (await ask("> Y (0-250, blank=center): ")).trim();
-        codeLines.push({ type: "object", shape, size, color, fillMode, x, y });
-        print("> Added " + (fillMode || "fill") + " " + (shape || "square") + " at (" + (x || "200") + ", " + (y || "125") + ")!", "yellow");
-      } else if (cmd === "clearcanvas") {
-        codeLines.push({ type: "clearcanvas" });
-        print("> Added canvas clear to program.", "yellow");
-      } else if (cmd === "list") {
-        const name = (await ask("> LIST NAME: ")).trim();
-        if (name) {
-          lists[name] = new Array();
-          codeLines.push({ type: "list", name });
+
+const c = (await ask("> COLOR (red, green, blue, yellow, white): ")).trim().toLowerCase();
+if (["red", "green", "blue", "yellow", "white"].includes(c)) {
+codeLines.push({ type: "color", color: c === "white" ? "" : c });
+print("> Text color set to " + c + ".", c === "white" ? "" : c);
+} else {
+print("> Invalid color! Choose red, green, blue, yellow, or white.", "red");
+}
+} else if (cmd === "object") {
+const shape = (await ask("> SHAPE: ")).trim();
+const size = (await ask("> SIZE: ")).trim();
+const color = (await ask("> COLOR: ")).trim();
+const fillMode = (await ask("> FILL OR OUTLINE: ")).trim();
+const x = (await ask("> X (0-400, blank=center): ")).trim();
+const y = (await ask("> Y (0-250, blank=center): ")).trim();
+codeLines.push({ type: "object", shape, size, color, fillMode, x, y });
+print("> Added " + (fillMode || "fill") + " " + (shape || "square") + " at (" + (x || "200") + ", " + (y || "125") + ")!", "yellow");
+} else if (cmd === "clearcanvas") {
+codeLines.push({ type: "clearcanvas" });
+print("> Added canvas clear to program.", "yellow");
+} else if (cmd === "list") {
+const name = (await ask("> LIST NAME: ")).trim();
+if (name) {
+lists[name] = new Array();
+codeLines.push({ type: "list", name });
 print('> Created list "' + name + '".', "yellow");
 } else {
 print("> List name cannot be empty!", "red");
@@ -303,15 +355,27 @@ print('> Added item #' + index + ' of "' + name + '" -> variable "' + saveVar + 
 } else {
 print('> Added print item #' + index + ' of "' + name + '" to program.', "yellow");
 }
+} else if (cmd === "liveinput" && !isRepeat) {
+const varName = (await ask("> SAVE KEY TO VARIABLE: ")).trim();
+const mode = (await ask("> MODE (secs or line): ")).trim().toLowerCase();
+if (mode !== "secs" && mode !== "line") {
+print("> Invalid mode! Choose secs or line.", "red");
+} else {
+const limit = parseFloat(await ask(mode === "secs" ? "> FOR HOW MANY SECS: " : "> UNTIL LINE NUMBER: ")) || 5;
+codeLines.push({ type: "liveinput", varName, mode, limit });
+print("> Added liveinput -> " + varName + " (" + (mode === "secs" ? limit + "s" : "until line " + limit) + "). Click output during run to steer!", "yellow");
+}
 } else if (cmd === "=") {
 const k = await ask("> Variable name: ");
 variables[k] = await ask("> Variable value: ");
 } else if (cmd === "rnvcode") {
 print("\n\n--OUTPUT--", "blue");
 activeCanvas = null;
+stopLiveInput();
 let currentColor = "";
 let jumps = 0;
 for (let i = 0; i < codeLines.length; i++) {
+checkLiveInput(i + 1);
 const line = codeLines[i];
 if (typeof line === "object") {
 if (line.type === "color") {
@@ -327,7 +391,10 @@ if (!lists[line.name]) lists[line.name] = new Array();
 lists[line.name].push(resolveVal(line.item));
 } else if (line.type === "item#") {
 getListItem(line.name, line.index, line.saveVar, currentColor);
+} else if (line.type === "liveinput") {
+startLiveInput(line.varName, line.mode, line.limit);
 } else if (line.type === "query") {
+stopLiveInput();
 variables[line.k] = await ask("> " + line.q + " ");
 } else if (line.type === "if") {
 if (String(variables[line.varName]).toLowerCase() === String(line.matchVal).toLowerCase()) {
@@ -354,6 +421,7 @@ else startBgRun(line.code);
 print(line in variables ? variables[line] : line, currentColor);
 }
 }
+stopLiveInput();
 stopBgRun();
 } else if (cmd === "viewcode" && !isRepeat) {
 if (!codeLines.length) {
@@ -368,6 +436,7 @@ else if (line.type === "clearcanvas") print((i + 1) + ": clearcanvas");
 else if (line.type === "list") print((i + 1) + ': list "' + line.name + '"');
 else if (line.type === "addLItem") print((i + 1) + ': addLItem "' + line.item + '" -> "' + line.name + '"');
 else if (line.type === "item#") print((i + 1) + ': item# ' + line.index + ' of "' + line.name + '"' + (line.saveVar ? ' -> ' + line.saveVar : ' (print)'));
+else if (line.type === "liveinput") print((i + 1) + ": liveinput -> " + line.varName + " (" + (line.mode === "secs" ? line.limit + "s" : "until line " + line.limit) + ")");
 else if (line.type === "query") print((i + 1) + ': query ' + line.k + ' -> "' + line.q + '"');
 else if (line.type === "if") print((i + 1) + ': if ' + line.varName + ' == ' + line.matchVal + ' -> print "' + line.msg + '"');
 else if (line.type === "wait") print((i + 1) + ": wait " + line.secs + "s");
@@ -419,6 +488,7 @@ const helpList = new Array(
 "list : Creates a new empty list.",
 "addLItem : Adds an item to a list.",
 "item# : Prints or saves a specific numbered item from a list.",
+"liveinput : Captures real-time key presses into a variable until a line # or # secs (click output to focus).",
 "= : Creates a variable with a name and a value.",
 "if : Checks if a variable equals a value, then prints a message.",
 "goto : Jumps to a specific line number to create loops.",
@@ -438,6 +508,7 @@ helpList.forEach(c => print("> " + c, "green"));
 } else if (cmd === "#") {
 await ask("> COMMENT: ");
 } else if (cmd === "/clear") {
+stopLiveInput();
 stopBgRun();
 activeCanvas = null;
 screen.innerHTML = "";
@@ -533,6 +604,3 @@ print("> INVALID SYNTAX ", "red");
 intro();
 while (true) await runCmd(await ask("> "));
 })();
-</script>
-</body>
-</html>
