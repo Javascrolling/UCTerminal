@@ -157,3 +157,6 @@ Made tutorial video... you don't know how HARD it is to do.
 
 12/27/26
 Fix tutorial video. ALSO hard.
+
+12/28/26
+Added live input and lists.
