@@ -357,6 +357,12 @@
         } else {
           print('> Added print item #' + index + ' of "' + name + '" to program.', "yellow");
         }
+      } else if (cmd === "listlen") {
+  const name = (await ask("> LIST NAME: ")).trim();
+  const saveVar = (await ask("> SAVE TO VARIABLE (or blank to print): ")).trim();
+  codeLines.push({ type: "listlen", name, saveVar });
+  print('> Added listlen for "' + name + '" to program.', "yellow");
+
       } else if (cmd === "liveinput" && !isRepeat) {
         const varName = (await ask("> SAVE KEY TO VARIABLE: ")).trim();
         const mode = (await ask("> MODE (secs or line): ")).trim().toLowerCase();
@@ -393,6 +399,29 @@
               lists[line.name].push(resolveVal(line.item));
             } else if (line.type === "item#") {
               getListItem(line.name, line.index, line.saveVar, currentColor);
+            } else if (line.type === "listlen") {
+            const arr = lists[line.name];
+            if (!arr) {
+            print('> List "' + line.name + '" does not exist!', "red");
+            } else if (line.saveVar) {
+              variables[line.saveVar] = arr.length;
+            } else {
+             print(arr.length, currentColor);
+            }
+            } else if (line.type === "math") {
+            const a = parseFloat(resolveVal(line.n1)) || 0;
+            const b = parseFloat(resolveVal(line.n2)) || 0;
+            let res = 0;
+            if (line.op === "add") res = a + b;
+            else if (line.op === "sub") res = a - b;
+            else if (line.op === "mul") res = a * b;
+            else if (line.op === "div") res = b !== 0 ? a / b : 0;
+            if (line.saveVar) {
+            variables[line.saveVar] = res;
+            } else {
+            print(res, currentColor);
+          }
+
             } else if (line.type === "liveinput") {
               startLiveInput(line.varName, line.mode, line.limit);
             } else if (line.type === "query") {
@@ -440,6 +469,8 @@
               else if (line.type === "list") print((i + 1) + ': list "' + line.name + '"');
               else if (line.type === "addLItem") print((i + 1) + ': addLItem "' + line.item + '" -> "' + line.name + '"');
               else if (line.type === "item#") print((i + 1) + ': item# ' + line.index + ' of "' + line.name + '"' + (line.saveVar ? ' -> ' + line.saveVar : ' (print)'));
+              else if (line.type === "listlen") print((i + 1) + ': listlen of "' + line.name + '"' + (line.saveVar ? ' -> ' + line.saveVar : ' (print)'));
+              else if (line.type === "math") print((i + 1) + ": math " + line.op + " " + line.n1 + ", " + line.n2 + (line.saveVar ? " -> " + line.saveVar : " (print)"));
               else if (line.type === "liveinput") print((i + 1) + ": liveinput -> " + line.varName + " (" + (line.mode === "secs" ? line.limit + "s" : "until line " + line.limit) + ")");
               else if (line.type === "query") print((i + 1) + ': query ' + line.k + ' -> "' + line.q + '"');
               else if (line.type === "if") print((i + 1) + ': if ' + line.varName + ' == ' + line.matchVal + (line.setVar ? ' -> set ' + line.setVar + ' = ' + line.setVal : ' -> print "' + line.msg + '"'));
@@ -482,7 +513,6 @@
         const helpList = new Array(
           "rnvcode : Runs code",
           "viewcode : Shows all saved program lines with line numbers.",
-
 "delline : Deletes a specific line number from your saved code.",
 "clearcode : Clears saved program lines and lists.",
 "?HELP? : Opens this command list.",
@@ -493,6 +523,7 @@
 "list : Creates a new empty list.",
 "addLItem : Adds an item to a list.",
 "item# : Prints or saves a specific numbered item from a list.",
+"listlen : Prints or saves how many items are in a list.", 
 "liveinput : Captures real-time key presses into a variable until a line # or # secs (click output to focus).",
 "= : Creates a variable with a name and a value.",
 "if : Checks if a variable equals a value, then prints a message or sets a variable.",
@@ -520,14 +551,13 @@ screen.innerHTML = "";
 await new Promise(r => setTimeout(r, 100));
 intro();
 } else if (cmd === "math") {
-const op = await ask("> OPERATION (add, sub, mul, div): ");
-const n1 = parseFloat(await ask("> NUM 1: "));
-const n2 = parseFloat(await ask("> NUM 2: "));
-if (op === "add") print("> " + (n1 + n2));
-else if (op === "sub") print("> " + (n1 - n2));
-else if (op === "mul") print("> " + (n1 * n2));
-else if (op === "div") print("> " + (n2 !== 0 ? n1 / n2 : "Cannot divide by zero"));
-else print("> Unknown operation", "red");
+  const op = (await ask("> OPERATION (add, sub, mul, div): ")).trim().toLowerCase();
+  const n1 = (await ask("> NUM 1 (or variable): ")).trim();
+  const n2 = (await ask("> NUM 2 (or variable): ")).trim();
+  const saveVar = (await ask("> SAVE TO VARIABLE (or blank to print): ")).trim();
+  codeLines.push({ type: "math", op, n1, n2, saveVar });
+  print("> Added math (" + op + ") to program.", "yellow");
+
 } else if (cmd === "random") {
 const min = parseInt(await ask("> MIN: ")), max = parseInt(await ask("> MAX: "));
 print("> " + (Math.floor(Math.random() * (max - min + 1)) + min));
